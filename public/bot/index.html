@@ -222,7 +222,9 @@ requestAnimationFrame(f)}f()})();</script>
         <div class="seg" data-key="onlineVisibility"><button data-v="hidden">🙈 Hidden</button><button data-v="everyone">🌐 Everyone</button><button data-v="owner">👤 Owner only</button></div>
         <div class="sw"><div><b>Status seen</b><span>View contacts’ statuses</span></div><button class="switch" data-key="statusSeen" aria-label="Status seen"></button></div>
         <div class="sw"><div><b>Status react</b><span>React to contacts’ statuses</span></div><button class="switch" data-key="statusReact" aria-label="Status react"></button></div>
-        <div style="padding:6px 0 4px"><label for="statusEmoji" style="margin-top:8px">Status reaction emoji <span class="small">(empty = random ❤️ 😍 🔥 …)</span></label><input id="statusEmoji" maxlength="8" placeholder="❤️"></div>
+        <div class="sw"><div><b>Random status emoji</b><span>On = a different emoji from your list every time · Off = always the first emoji</span></div><button class="switch" data-key="statusEmojiRandom" aria-label="Random status emoji"></button></div>
+        <div style="padding:6px 0 4px"><label for="statusEmoji" style="margin-top:8px">Status reaction emojis <span class="small">(one or many, e.g. ❤️ 😍 🔥 · empty = default ❤️ 😍 🔥 😂 👍 …)</span></label><input id="statusEmoji" maxlength="60" placeholder="❤️ 😍 🔥"></div>
+        <div class="sw"><div><b>Anti-delete</b><span>Send deleted messages (text, photos, videos…) to your bot chat</span></div><button class="switch" data-key="antiDelete" aria-label="Anti delete"></button></div>
         <div class="sw"><div><b>Fake quote</b><span>Branded quoted reply style</span></div><button class="switch" data-key="fakeQuote" aria-label="Fake quote"></button></div>
         <button class="btn" id="save">Save settings</button>
         <p class="msg" id="smsg"></p>
