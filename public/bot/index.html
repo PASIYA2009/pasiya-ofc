@@ -67,25 +67,14 @@ footer{margin-top:28px;text-align:center;color:#5f6b95;font-size:12.5px}
 @media(max-width:560px){.two{grid-template-columns:1fr}.tab{padding:10px 12px}.card{padding:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* live server status bar */
-.sbar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
-@media(max-width:420px){.sbar{grid-template-columns:1fr}}
-.sbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;backdrop-filter:blur(12px);min-width:0}
-.sbox small{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;letter-spacing:.4px;text-transform:uppercase}
-.sbox b{display:block;margin-top:8px;font-size:28px;line-height:1.1;color:var(--text)}
-.sbox .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:rgba(255,255,255,.03)}
-.chip i{width:7px;height:7px;border-radius:50%;background:var(--bad)}
-.chip.on i{background:var(--ok)}
-.chip.on{color:var(--text)}
-.sbox.total{border-color:rgba(52,211,153,.4)}
-.sbox.total b{color:var(--ok)}
-.sbox.on .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18);animation:pulse 2s infinite}
-.sbox.off .dot{background:var(--bad)}
-.sbox.on #sSrv{color:var(--ok)}
-.sbox.off #sSrv{color:var(--bad)}
-.sbox.part #sSrv{color:var(--gold)}
-.sbox.part .dot{background:var(--gold)}
+/* live bots count (all servers) */
+.sbar{display:flex;margin:0 0 18px}
+.sbar .pill{padding:6px 12px;font-size:13px}
+.sbar .pill b{color:var(--text);font-size:15px}
+.sbar .pill.on b{color:var(--ok)}
+.sbar .pill.off b{color:var(--bad)}
+/* old single-server pill replaced by the total above */
+.top > #pill{display:none}
 </style><style>
 /* ===== PASIYA MD · professional theme + animated background ===== */
 :root{--bg:#050816;--bg2:#0a1124;--card:rgba(14,22,48,.66);--line:rgba(var(--a-rgb),.18);--text:#eaf0ff;--muted:#93a3c9;--p:var(--a);--t:var(--b);--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
@@ -149,16 +138,7 @@ requestAnimationFrame(f)}f()})();</script>
 </div>
 <main class="wrap">
   <div class="sbar" id="sbar" aria-live="polite">
-    <div class="sbox" id="boxSrv">
-      <small><i class="dot"></i>Server status</small>
-      <b id="sSrv">Checking…</b>
-      <div class="chips" id="sSrvList"></div>
-    </div>
-    <div class="sbox total" id="boxBots">
-      <small>🤖 Bots online</small>
-      <b id="sBots">–</b>
-      <div class="chips" id="sBotList"></div>
-    </div>
+    <div class="pill on" id="boxBots"><i class="dot"></i><span>🤖 <b id="sBots">–</b> <span id="sBotsLbl">bots online</span></span></div>
   </div>
   <div class="top">
     <div class="brand"><div class="logo">🤖</div><div><h1>PASIYA MD</h1><small>WhatsApp bot · pair &amp; manage</small></div></div>
@@ -320,13 +300,10 @@ async function probe(u){
 async function liveStatus(){
   if(!$('sbar')||!bases.length)return;
   const res=await Promise.all(bases.map(probe));
-  const up=res.filter(r=>r.up).length,box=$('boxSrv');
-  box.className='sbox '+(up===0?'off':up<res.length?'part':'on');
-  $('sSrv').textContent=up===0?'Offline':up<res.length?'Partly online ('+up+'/'+res.length+')':'Connected · Online';
-  const mk=(el,fn)=>{el.textContent='';res.forEach((r,i)=>{const c=document.createElement('span');c.className='chip'+(r.up?' on':'');c.innerHTML='<i></i>';c.appendChild(document.createTextNode(fn(r,srvName(bases[i],i))));el.appendChild(c)})};
-  mk($('sSrvList'),(r,n)=>n+' · '+(r.up?(r.ready?'online':'WA not ready'):'offline'));
-  $('sBots').textContent=res.reduce((a,r)=>a+r.bots,0);
-  mk($('sBotList'),(r,n)=>n+' · '+(r.up?r.bots:'–'));
+  const up=res.filter(r=>r.up).length,total=res.reduce((a,r)=>a+r.bots,0);
+  $('boxBots').className='pill '+(up?'on':'off');
+  $('sBots').textContent=up?total:'Offline';
+  $('sBotsLbl').textContent=up?(total==1?'bot online':'bots online'):'';
 }
 liveStatus();setInterval(liveStatus,10000);
 
