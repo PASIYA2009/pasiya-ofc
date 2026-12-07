@@ -68,13 +68,10 @@ footer{margin-top:28px;text-align:center;color:#5f6b95;font-size:12.5px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* live bots count (all servers) */
-.sbar{display:flex;margin:0 0 18px}
-.sbar .pill{padding:6px 12px;font-size:13px}
-.sbar .pill b{color:var(--text);font-size:15px}
-.sbar .pill.on b{color:var(--ok)}
-.sbar .pill.off b{color:var(--bad)}
-/* old single-server pill replaced by the total above */
-.top > #pill{display:none}
+.tp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#boxBots b{color:var(--text);font-size:15px}
+#boxBots.on b{color:var(--ok)}
+#boxBots.off b{color:var(--bad)}
 </style><style>
 /* ===== PASIYA MD · professional theme + animated background ===== */
 :root{--bg:#050816;--bg2:#0a1124;--card:rgba(14,22,48,.66);--line:rgba(var(--a-rgb),.18);--text:#eaf0ff;--muted:#93a3c9;--p:var(--a);--t:var(--b);--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
@@ -137,12 +134,12 @@ requestAnimationFrame(f)}f()})();</script>
   </nav>
 </div>
 <main class="wrap">
-  <div class="sbar" id="sbar" aria-live="polite">
-    <div class="pill on" id="boxBots"><i class="dot"></i><span>🤖 <b id="sBots">–</b> <span id="sBotsLbl">bots online</span></span></div>
-  </div>
   <div class="top">
     <div class="brand"><div class="logo">🤖</div><div><h1>PASIYA MD</h1><small>WhatsApp bot · pair &amp; manage</small></div></div>
-    <div class="pill" id="pill"><i class="dot"></i><span id="status">Checking…</span></div>
+    <div class="tp" aria-live="polite">
+      <div class="pill" id="pill"><i class="dot"></i><span id="status">Checking…</span></div>
+      <div class="pill" id="boxBots" title="Counting bots on all servers…"><i class="dot"></i><span>🤖 <b id="sBots">–</b> <span id="sBotsLbl">bots</span></span></div>
+    </div>
   </div>
   <section class="hero">
     <h2>Link your WhatsApp.<br><span class="grad">Run your own bot.</span></h2>
@@ -281,29 +278,47 @@ async function stats(){
   try{const d=await api('/api/stats');let ready=true;hint='';
     try{const h=await(await fetch(base+'/health?_t='+Date.now())).json();ready=h.ready!==false;hint=(h.hints||[]).join(' ')}catch{}
     $('pill').className='pill '+(ready?'on':'off');
-    $('status').textContent=ready?'Online · '+(d.online||0)+' bot'+((d.online||0)==1?'':'s')+' running':'Server up · WhatsApp not ready yet'}
+    $('status').textContent=ready?'WhatsApp connected':'Server up · WhatsApp not ready yet'}
   catch(e){hint=e.message;$('pill').className='pill off';$('status').textContent='Offline'}}
 const why=m=>m+(hint?'\n\n🔎 '+hint:'');
 stats();setInterval(stats,10000);
 /* ---- live status: every bot server (online/offline + bots count) ---- */
 const srvName=(u,i)=>{try{const h=new URL(u).hostname;if(/hostless/i.test(h))return'Hostless';if(/railway/i.test(h))return'Railway';if(/altare/i.test(h))return'Altare';return h.split('.')[0]}catch{return'Server '+(i+1)}};
+/* real bot count of one server: reads whichever field the bot API sends */
+function botCount(d){
+  if(!d||typeof d!=='object')return 0;
+  for(const k of ['online','connected','activeBots','active','bots','sessions','total','count','users']){
+    const v=d[k];
+    if(Array.isArray(v))return v.length;
+    if(typeof v==='number'&&isFinite(v))return v;
+    if(typeof v==='string'&&v.trim()!==''&&isFinite(+v))return +v;
+  }
+  if(d.data&&typeof d.data==='object')return botCount(d.data);
+  if(d.stats&&typeof d.stats==='object')return botCount(d.stats);
+  return 0;
+}
+async function getJson(url,sig){
+  const r=await fetch(url,{cache:'no-store',signal:sig});
+  if(!r.ok)throw 0;return r.json();
+}
 async function probe(u){
   const t0=Date.now(),c=window.AbortController?new AbortController():null,to=setTimeout(()=>c&&c.abort(),8000);
   try{
-    const r=await fetch(u+'/api/stats?_t='+Date.now(),{cache:'no-store',signal:c&&c.signal});
-    if(!r.ok)throw 0;const d=await r.json();
-    let ready=true;try{const h=await(await fetch(u+'/health?_t='+Date.now(),{cache:'no-store',signal:c&&c.signal})).json();ready=h.ready!==false}catch{}
-    return{up:true,ready,bots:+d.online||0,ms:Date.now()-t0};
+    let d;
+    try{d=await getJson(u+'/api/stats?_t='+Date.now(),c&&c.signal)}catch{d=await getJson(u+'/api/stats',c&&c.signal)}
+    let ready=true;try{const h=await getJson(u+'/health?_t='+Date.now(),c&&c.signal);ready=h.ready!==false}catch{}
+    return{up:true,ready,bots:botCount(d),ms:Date.now()-t0};
   }catch{return{up:false,ready:false,bots:0,ms:0}}
   finally{clearTimeout(to)}
 }
 async function liveStatus(){
-  if(!$('sbar')||!bases.length)return;
+  if(!$('boxBots')||!bases.length)return;
   const res=await Promise.all(bases.map(probe));
   const up=res.filter(r=>r.up).length,total=res.reduce((a,r)=>a+r.bots,0);
   $('boxBots').className='pill '+(up?'on':'off');
   $('sBots').textContent=up?total:'Offline';
-  $('sBotsLbl').textContent=up?(total==1?'bot online':'bots online'):'';
+  $('sBotsLbl').textContent=up?(total==1?'bot (all servers)':'bots (all servers)'):'';
+  $('boxBots').title=bases.map((u,i)=>srvName(u,i)+': '+(res[i].up?res[i].bots+' bot'+(res[i].bots==1?'':'s'):'offline')).join('\n');
 }
 liveStatus();setInterval(liveStatus,10000);
 
