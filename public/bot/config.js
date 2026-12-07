@@ -3,5 +3,6 @@
 window.PASIYA_API_BASES = [
   'https://pasiya-md-1.hostless.app',
    'https://pasiya-md-new-bot-production.up.railway.app',
+    'https://pasiya-movie-api.hostless.app',
 
 ];
