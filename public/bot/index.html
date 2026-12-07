@@ -274,11 +274,11 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');cle
 function say(id,t,k){const e=$(id);e.textContent=t||'';e.className='msg'+(k?' '+k:'')}
 let hint='';
 async function stats(){
-  if(!bases.length){hint='Add the Hostless and Altare bot URLs to PASIYA_API_BASES in config.js.';$('pill').className='pill off';$('status').textContent='Bot URL not set (config.js)';return}
+  if(!bases.length){hint='Add the Hostless and Altare bot URLs to PASIYA_API_BASES in config.js.';$('pill').className='pill off';$('status').textContent='Offline';return}
   try{const d=await api('/api/stats');let ready=true;hint='';
     try{const h=await(await fetch(base+'/health?_t='+Date.now())).json();ready=h.ready!==false;hint=(h.hints||[]).join(' ')}catch{}
     $('pill').className='pill '+(ready?'on':'off');
-    $('status').textContent=ready?'WhatsApp connected':'Server up · WhatsApp not ready yet'}
+    $('status').textContent=ready?'Online':'Offline'}
   catch(e){hint=e.message;$('pill').className='pill off';$('status').textContent='Offline'}}
 const why=m=>m+(hint?'\n\n🔎 '+hint:'');
 stats();setInterval(stats,10000);
@@ -317,7 +317,7 @@ async function liveStatus(){
   const up=res.filter(r=>r.up).length,total=res.reduce((a,r)=>a+r.bots,0);
   $('boxBots').className='pill '+(up?'on':'off');
   $('sBots').textContent=up?total:'Offline';
-  $('sBotsLbl').textContent=up?(total==1?'bot (all servers)':'bots (all servers)'):'';
+  $('sBotsLbl').textContent=up?(total==1?'total bot':'total bots'):'';
   $('boxBots').title=bases.map((u,i)=>srvName(u,i)+': '+(res[i].up?res[i].bots+' bot'+(res[i].bots==1?'':'s'):'offline')).join('\n');
 }
 liveStatus();setInterval(liveStatus,10000);
