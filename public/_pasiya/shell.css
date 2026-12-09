@@ -1,4 +1,4 @@
-@import url("/_pasiya/premium.css?v=20261209a");
+@import url("/_pasiya/premium.css");
 /* PASIYA shared shell v2 - ONE file used by every site (OFC, API, QR, AI, Past Papers, Bot).
    top bar + left menu drawer + music player + footer + animated background. */
 :root{--psb-h:60px}
@@ -600,60 +600,3 @@ html{background:#070a14} /* no white flash while a page opens (login etc.) */
 .ps-footer .ps-info>*{padding:0!important}
 .ps-footer{display:block!important;overflow:visible!important;height:auto!important}
 .ps-footer>*{position:relative;transform:none}
-
-/* ======================================================================================
-   ACCENT-DARK THEME (v2): the whole site is a DARK version of the chosen colour.
-   Background, cards, text, buttons and logo all derive from --a / --b, so picking a colour
-   in the menu recolours everything (palette.css defines --a, --b, --a-rgb per accent).
-   Keep this block LAST in shell.css so it wins over premium.css.
-   ====================================================================================== */
-html:root{
-  --dk0:color-mix(in srgb,var(--a) 5%,#03050a);
-  --dk1:color-mix(in srgb,var(--a) 10%,#060912);
-  --dk2:color-mix(in srgb,var(--a) 17%,#080c18);
-  --dk-card:color-mix(in srgb,var(--a) 9%,rgb(8 11 22 / .76));
-  --dk-card2:color-mix(in srgb,var(--a) 14%,rgb(6 9 18 / .86));
-  --bg:var(--dk1);
-  --card:var(--dk-card);
-  --text:color-mix(in srgb,var(--a) 9%,#f2f5ff);
-  --muted:color-mix(in srgb,var(--a) 24%,#8b97b3);
-  --ps-bg:var(--dk1);--ps-card:var(--dk-card);--ps-text:var(--text);--ps-muted:var(--muted);
-}
-html:root[data-theme=light]{--text:#10131c;--muted:#566079}
-html{background:radial-gradient(circle at 50% -8%,var(--dk2) 0,var(--dk1) 42%,var(--dk0) 100%)!important;background-color:var(--dk0)!important;transition:background-color .6s ease}
-meta[name=theme-color]{color:#000}
-
-/* shell surfaces (top bar, menu drawer, footer, chips) */
-.psb,.psd,.psd-back,.ps-footer,.ps-chip,.ps-acct{--s-surface:var(--dk-card);--s-line:rgba(var(--a-rgb),.24);--s-text:var(--text);--s-muted:var(--muted)}
-
-/* portfolio cards / panels = dark tint of the accent */
-html .link-card{background:linear-gradient(135deg,var(--dk-card2),var(--dk-card))!important;border-color:rgba(var(--a-rgb),.22)!important}
-html .skill{background:linear-gradient(140deg,var(--dk-card2),var(--dk-card))!important;border-color:rgba(var(--a-rgb),.2)!important}
-html .about-card{background:linear-gradient(120deg,rgba(var(--a-rgb),.16),rgba(var(--a-rgb),.07))!important;border-color:rgba(var(--a-rgb),.28)!important}
-html .comment-box,html .comment{background:var(--dk-card)!important;border-color:rgba(var(--a-rgb),.2)!important}
-html .ps-terminal{background:linear-gradient(145deg,var(--dk-card2),var(--dk0))!important;border-color:rgba(var(--a-rgb),.3)!important}
-html .ps-terminal-head{background:rgba(var(--a-rgb),.06)!important;border-bottom-color:rgba(var(--a-rgb),.18)!important}
-html .ps-term-chip{background:rgba(var(--a-rgb),.1)!important;border-color:rgba(var(--a-rgb),.3)!important}
-html .ps-term-cursor{background:var(--a)!important}
-
-/* text that follows the colour */
-html .link-card small,html .skill small,html .about-card small,html .section-subtitle,html .typing-line,html .ps-sec,html .scroll-hint{color:color-mix(in srgb,var(--a) 55%,#cfd8ee)!important}
-html .intro,html .section-subtitle+*{color:var(--muted)}
-html .section-heading .line{background:linear-gradient(90deg,transparent,rgba(var(--a-rgb),.55),transparent)!important}
-html .skill i,html .about-icon{color:var(--a)}
-html .link-card.featured .icon{color:var(--on-a)!important}
-html .link-card:hover .arrow,html .link-card .arrow{color:var(--a)}
-html .status-pill{border-color:rgba(var(--a-rgb),.3)!important;background:rgba(var(--a-rgb),.08)!important;color:color-mix(in srgb,var(--a) 50%,#fff)!important}
-
-/* buttons: solid accent, readable text colour (--on-a) */
-html #commentBtn,html .ps-btn.primary,html .to-top{background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))!important;color:var(--on-a)!important;border-color:transparent!important;box-shadow:0 8px 26px rgba(var(--a-rgb),.28)!important}
-html #commentBtn:hover{box-shadow:0 12px 34px rgba(var(--a-rgb),.42)!important}
-html .to-top .progress{stroke:var(--on-a)}
-html button:focus-visible,html a:focus-visible,html input:focus-visible,html textarea:focus-visible{outline-color:var(--a)!important}
-html textarea,html input{background:rgba(var(--a-rgb),.05)!important;border-color:rgba(var(--a-rgb),.22)!important}
-html ::selection{background:rgba(var(--a-rgb),.35)}
-
-/* logo: dark tinted hexagon + accent outline/letter (shell logo, loader, footer) */
-.psb .logo svg path:first-of-type,.ps-footer .logo svg path:first-of-type,.ps-orb b.pl svg path:first-of-type{fill:color-mix(in srgb,var(--a) 14%,#060912)!important}
-.psb .logo svg,.ps-footer .logo svg,.ps-orb b.pl svg{filter:drop-shadow(0 0 8px rgba(var(--a-rgb),.55))}
-.psb .logo svg,.ps-footer .logo svg,.ps-orb b.pl svg,.profile-photo{transition:filter .45s ease}

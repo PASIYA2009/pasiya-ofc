@@ -88,8 +88,7 @@
   function updateFavicon() {
     try {
       var cs = getComputedStyle(H), a = cs.getPropertyValue('--a').trim(), b = cs.getPropertyValue('--b').trim(); if (!a || !b) return;
-      var dkc = (function (h) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); if (!m) return '#060912'; var base = [6, 9, 18]; return '#' + [1, 2, 3].map(function (i) { var v = Math.round(base[i - 1] + (parseInt(m[i], 16) - base[i - 1]) * .16); return ('0' + v.toString(16)).slice(-2); }).join(''); })(a);
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><path d="M32 4.5 55.5 18v28L32 59.5 8.5 46V18z" fill="' + dkc + '" stroke="url(#g)" stroke-width="4.5" stroke-linejoin="round"/><path d="M26.5 44.5v-25h8.5a7.6 7.6 0 0 1 0 15.2h-8.5" fill="none" stroke="url(#g)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><path d="M32 4.5 55.5 18v28L32 59.5 8.5 46V18z" fill="#061218" stroke="url(#g)" stroke-width="4.5" stroke-linejoin="round"/><path d="M26.5 44.5v-25h8.5a7.6 7.6 0 0 1 0 15.2h-8.5" fill="none" stroke="url(#g)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       var l = $('link#psFav') || D.createElement('link'); l.id = 'psFav'; l.rel = 'icon'; l.type = 'image/svg+xml'; l.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
       if (!l.parentNode) D.head.appendChild(l);
     } catch (e) {}
@@ -722,14 +721,12 @@
       for (var i = 0; i < n; i++) nodes.push({ x: Math.random() * W, y: Math.random() * Hh, vx: (Math.random() - .5) * .24, vy: (Math.random() - .5) * .24, r: Math.random() * 1.3 + .6, k: Math.random() });
       draw(performance.now(), 1);
     }
-    var dk = function (v, k, base) { return 'rgb(' + Math.round(base[0] + (v[0] - base[0]) * k) + ',' + Math.round(base[1] + (v[1] - base[1]) * k) + ',' + Math.round(base[2] + (v[2] - base[2]) * k) + ')'; };
-    var mixc = function (p, q) { return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; };
     var rgb = function (v, a) { return 'rgba(' + (v[0] | 0) + ',' + (v[1] | 0) + ',' + (v[2] | 0) + ',' + a + ')'; };
-    var BL = [{ fx: .9, fy: 1.1, ph: 0, s: .62, w: 'a', al: .24 }, { fx: 1.2, fy: .8, ph: 2.1, s: .56, w: 'b', al: .2 }, { fx: .7, fy: 1.3, ph: 4.2, s: .5, w: 'm', al: .14 }];
+    var BL = [{ fx: .9, fy: 1.1, ph: 0, s: .62, w: 'a', al: .2 }, { fx: 1.2, fy: .8, ph: 2.1, s: .56, w: 'b', al: .19 }, { fx: .7, fy: 1.3, ph: 4.2, s: .5, w: 'm', al: .12 }];
     function draw(now, dt) {
       for (var k = 0; k < 3; k++) { cur.a[k] += (tgt.a[k] - cur.a[k]) * .06; cur.b[k] += (tgt.b[k] - cur.b[k]) * .06; }
       par.x += (par.tx - par.x) * .05; par.y += (par.ty - par.y) * .05;
-      var g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, dk(cur.a, .12, [4, 6, 12])); g.addColorStop(.55, dk(mixc(cur.a, cur.b), .17, [5, 8, 16])); g.addColorStop(1, dk(cur.b, .08, [3, 4, 9]));
+      var g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#070a14'); g.addColorStop(.55, '#0a1020'); g.addColorStop(1, '#05070e');
       x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, 0, W, Hh);
       x.globalCompositeOperation = 'lighter';
       var mix = [(cur.a[0] + cur.b[0]) / 2, (cur.a[1] + cur.b[1]) / 2, (cur.a[2] + cur.b[2]) / 2], t = now * .00009, m = Math.max(W, Hh);
@@ -748,7 +745,7 @@
         if (d < link * link) { x.strokeStyle = rgb(cur.a, (1 - Math.sqrt(d) / link) * .17); x.beginPath(); x.moveTo(nodes[i2].x + par.x * 6 * nodes[i2].k, nodes[i2].y + par.y * 6 * nodes[i2].k); x.lineTo(nodes[j].x + par.x * 6 * nodes[j].k, nodes[j].y + par.y * 6 * nodes[j].k); x.stroke(); }
       }
       for (i2 = 0; i2 < n; i2++) { var q = nodes[i2]; x.fillStyle = rgb(q.k > .5 ? cur.a : cur.b, .35 + q.k * .35); x.beginPath(); x.arc(q.x + par.x * 6 * q.k, q.y + par.y * 6 * q.k, q.r, 0, 6.2832); x.fill(); }
-      var v = x.createRadialGradient(W / 2, Hh * .45, Math.min(W, Hh) * .35, W / 2, Hh * .45, m * .85); v.addColorStop(0, 'rgba(3,5,12,0)'); v.addColorStop(1, rgb([Math.round(cur.a[0] * .05), Math.round(cur.a[1] * .05), Math.round(cur.a[2] * .05) + 4], .62)); x.fillStyle = v; x.fillRect(0, 0, W, Hh);
+      var v = x.createRadialGradient(W / 2, Hh * .45, Math.min(W, Hh) * .35, W / 2, Hh * .45, m * .85); v.addColorStop(0, 'rgba(3,5,12,0)'); v.addColorStop(1, 'rgba(3,5,12,.55)'); x.fillStyle = v; x.fillRect(0, 0, W, Hh);
     }
     function frame(now) { requestAnimationFrame(frame); if (now - last < 36) return; var dt = Math.min(60, now - last) / 16.7; last = now; draw(now, dt); }
     readColors(); cur.a = tgt.a.slice(); cur.b = tgt.b.slice(); resize();
