@@ -6,7 +6,7 @@
 /* moving grid + aurora blobs */
 .ps-loader::before{content:"";position:absolute;inset:-40%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(var(--a-rgb,59,156,245),.30),transparent) 18% 22%/46% 46% no-repeat,radial-gradient(closest-side,rgba(var(--b-rgb,106,91,230),.26),transparent) 82% 78%/52% 52% no-repeat;
-  filter:blur(30px);animation:ps-aurora 9s ease-in-out infinite alternate}
+  filter:blur(30px);animation:none}
 .ps-loader::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
   background-image:linear-gradient(rgba(var(--a-rgb,59,156,245),.07) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--a-rgb,59,156,245),.07) 1px,transparent 1px);background-size:44px 44px;
   -webkit-mask-image:radial-gradient(circle at 50% 45%,#000 0,transparent 62%);mask-image:radial-gradient(circle at 50% 45%,#000 0,transparent 62%);animation:ps-grid 6s linear infinite}
