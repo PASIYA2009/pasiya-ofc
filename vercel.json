@@ -1,13 +1,5 @@
 {
   "outputDirectory": "public",
-  "functions": {
-    "api/pasiya-api.js": {
-      "maxDuration": 60
-    },
-    "api/yt-file.js": {
-      "maxDuration": 60
-    }
-  },
   "redirects": [
     {
       "source": "/pastpapers/:path*",
@@ -33,25 +25,8 @@
       "destination": "/music-admin/index.html"
     },
     {
-      "source": "/favicon.ico",
-      "destination": "/favicon.svg"
-    },
-    {
-      "source": "/api",
-      "destination": "/_api/index.html"
-    },
-    {
-      "source": "/api/login",
-      "destination": "/_api/login.html"
-    },
-    {
-      "source": "/api/register",
-      "destination": "/_api/register.html"
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "/api/pasiya-api?__p=/api/:path*"
+      "source": "/:path*",
+      "destination": "/api/pasiya-proxy?__p=/:path*"
     }
   ]
 }
-
