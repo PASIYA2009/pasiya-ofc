@@ -3,6 +3,7 @@
 // Note: YouTube serves 480p and above mostly as VIDEO-ONLY files. Those rows have hasAudio=false and need `audio` merged (ffmpeg).
 import { HttpError, param } from '../system/util.js';
 import { ytGuard, ytId, ytPlayer, youtube, out } from './download.js';
+import { ytLink } from '../system/ytdl.js';
 
 const TARGETS = [144, 240, 360, 480, 720, 1080];
 
@@ -56,10 +57,8 @@ async function ytQuality(p, env = {}) {
   };
 }
 
-// Used by the EXISTING YouTube download endpoints: quality=144|240|360|480|720|1080 picks that file; no quality = old behaviour (best).
-export async function ytDownload(p, env = {}) {
-  const type = ytGuard(p);
-  const want = parseInt(String(p.quality || '').replace(/\D/g, ''), 10) || 0;
+// Direct CDN link (old behaviour): quality=144|240|360|480|720|1080 picks that file; no quality = best.
+async function ytDirect(p, env, type, want) {
   if (type === 'audio' || !want) return youtube(p, env);
   const r = await ytQuality(p, env);
   const pick = r.qualities.find((q) => q.height === want);
@@ -67,6 +66,20 @@ export async function ytDownload(p, env = {}) {
   const o = out('youtube', r.title, 'video', 'mp4', pick.url);
   Object.assign(o.download, { quality: pick.quality, hasAudio: pick.hasAudio, needsAudioMerge: !pick.hasAudio, filesize: pick.filesize });
   return { ...o, qualities: r.qualities, audio: r.audio, ...(pick.hasAudio ? {} : { note: 'This quality is video-only (YouTube splits HD): download `audio` too and merge with ffmpeg.' }) };
+}
+
+// Used by the YouTube download endpoints. Order: direct link -> streaming link made by yt-dlp / ytdl-core inside this project.
+// YT_PREFER_STREAM=1 = skip the direct link (YouTube ties direct links to this server's IP, so they can 403 for the visitor).
+export async function ytDownload(p, env = {}, req = null) {
+  const type = ytGuard(p);
+  const want = parseInt(String(p.quality || '').replace(/\D/g, ''), 10) || 0;
+  const stream = () => ytLink(p, env, new URL(req.url).origin, type);
+  if (req && env.YT_PREFER_STREAM === '1') return stream();
+  try { return await ytDirect(p, env, type, want); }
+  catch (e) {
+    if (!req || ![502, 503].includes(e?.status)) throw e;
+    try { return await stream(); } catch (e2) { throw e2?.status === 400 ? e2 : e; }
+  }
 }
 
 export default [

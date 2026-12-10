@@ -27,6 +27,7 @@ Notes
 - API function eka `maxDuration: 60` (vercel.json). Vercel plan eka anuwa limit wenas wenna puluwan.
 - API eke rate-limit / cache / health data thiyenne function instance memory eke (kalin worker eke wage).
 - `npm test` -> API tests (test/run.mjs, test/comments.mjs). Gateway smoke test: `node test/gateway.mjs`.
+- YouTube download (ekama Vercel project eke): direct link -> yt-dlp (binary eka /tmp ekata auto download wenawa) -> ytdl-core. Stream link: api/yt-file.js. Env: YT_LINK_SECRET, YT_PREFER_STREAM, YTDLP_PROXY, YTDLP_COOKIES (.env.example balanna).
 - API docs: docs/API-README.md (old worker wording thiyenna puluwan - Cloudflare kiyala thiyena tika dan Vercel walata apply wenawa).
 - Shared shell (menu/footer/theme): public/_pasiya/shell.js + shell.css. API pages dan eka thamai use karanne (kalin copy deka thibbe).
 

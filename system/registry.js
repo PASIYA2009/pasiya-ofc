@@ -48,7 +48,10 @@ const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv,
 export const ENDPOINTS = new Map(ALL.map((e) => {
   if (!e.remote) return [e.path, e];
   const fwd = forward('/v1/' + e.remote), own = e.run;
-  return [e.path, { ...e, run: own ? (p, env, req) => (env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET ? fwd(p, env, req) : own(p, env, req)) : fwd }];
+  // SCRAPER_ROUTES (optional, comma separated, e.g. "youtube/download") = only these endpoints go to the downloader service,
+  // everything else keeps using the built-in code. Empty = every endpoint that has a `remote` goes to the service (yt-dlp service).
+  const useService = (env) => !!(env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET) && (!env.SCRAPER_ROUTES || String(env.SCRAPER_ROUTES).split(/[\s,]+/).filter(Boolean).includes(e.remote));
+  return [e.path, { ...e, run: own ? (p, env, req) => (useService(env) ? fwd(p, env, req) : own(p, env, req)) : fwd }];
 }));
 
 // Legacy routes kept working for old bots (hidden from docs).
