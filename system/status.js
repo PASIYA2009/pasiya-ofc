@@ -17,9 +17,27 @@ function dbHint(e) {
   return m.slice(0, 70) || 'unknown error';
 }
 
-// Cloudflare Workers does not expose per-isolate CPU/RSS or host load metrics.
+// RAM + CPU of the Vercel function instance that answers this request (Node runtime).
+// RAM: process RSS vs the function's memory limit (AWS_LAMBDA_FUNCTION_MEMORY_SIZE, set by Vercel) or the host total.
+// CPU: share of CPU time used by this instance, measured over a short window between samples.
+import os from 'node:os';
+const cpuSnap = () => os.cpus().reduce((a, c) => { const t = c.times; a.idle += t.idle; a.total += t.user + t.nice + t.sys + t.idle + t.irq; return a; }, { idle: 0, total: 0 });
+let lastCpu = null, lastPct = 0;
 export async function serverLoad() {
-  return { ramUsedMb: null, ramTotalMb: null, ramPct: null, cpuPct: null, cpuCores: null, load1: null };
+  try {
+    const mb = (b) => Math.round(b / 1048576);
+    const limit = Number(process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE) || mb(os.totalmem());
+    const used = Math.min(mb(process.memoryUsage().rss), limit);
+    let a = lastCpu || cpuSnap();
+    if (!lastCpu) await new Promise((r) => setTimeout(r, 120));
+    const b = cpuSnap(), dt = b.total - a.total;
+    if (dt > 0) lastPct = Math.max(0, Math.min(100, Math.round((1 - (b.idle - a.idle) / dt) * 100)));
+    lastCpu = b;
+    const cores = (os.availableParallelism ? os.availableParallelism() : os.cpus().length) || 1;
+    return { ramUsedMb: used, ramTotalMb: limit, ramPct: Math.round((used / limit) * 100), cpuPct: lastPct, cpuCores: cores, load1: Math.round(os.loadavg()[0] * 100) / 100 };
+  } catch {
+    return { ramUsedMb: null, ramTotalMb: null, ramPct: null, cpuPct: null, cpuCores: null, load1: null };
+  }
 }
 
 export async function status(req, env) {
@@ -35,13 +53,13 @@ export async function status(req, env) {
   }
   const visible = listCatalog(env, await getFlags(env));
   const started = env.PLATFORM_START ? new Date(env.PLATFORM_START).getTime() : null;
-  let city = h('cf-ipcity');
+  let city = h('x-vercel-ip-city') || h('cf-ipcity');
   try { city = city && decodeURIComponent(city); } catch { /* keep raw */ }
   return {
     status: db.ok || !env.FIREBASE_SERVICE_ACCOUNT_JSON ? 'Online' : 'Degraded',
     ip: (h('x-forwarded-for') || '').split(',')[0].trim() || h('x-real-ip') || null,
-    location: [city, h('cf-ipcountry')].filter(Boolean).join(', ') || null,
-    edge: { colo: (h('cf-ray') || '').split('-')[0] || null, protocol: null, network: 'Cloudflare' },
+    location: [city, h('x-vercel-ip-country') || h('cf-ipcountry')].filter(Boolean).join(', ') || null,
+    edge: { colo: (h('x-vercel-id') || '').split('::')[0] || null, protocol: null, network: 'Vercel' },
     database: db,
     uptimeMs: started && !isNaN(started) ? Date.now() - started : null,
     endpoints: visible.length,

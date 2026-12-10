@@ -22,4 +22,3 @@
     { "source": "/api/:path*", "destination": "/api/pasiya-api?__p=/api/:path*" }
   ]
 }
-

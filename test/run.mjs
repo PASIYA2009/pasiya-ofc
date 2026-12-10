@@ -196,7 +196,7 @@ r = await call('/api/status', { headers: { 'x-forwarded-for': '1.2.3.4', 'x-verc
 r = await call('/api/catalog'); ok('catalog lists the public APIs', r.b.apis.length === 128, r.b.apis.length);
 r = await call('/api/catalog', {}, { ...env, SCRAPER_URL: 'https://s' }); ok('catalog same w/ SCRAPER_URL', r.b.apis.length === 128, r.b.apis.length);
 r = await call('/api/catalog', {}, { ...env, APIFY_TOKEN: 'x', TAVILY_API_KEY: 'x' }); ok('social (Apify) + Tavily APIs appear only when their key is set', r.b.apis.length === 128 + 1 && r.b.apis.some((a) => a.path === '/api/social/tiktok/profile'), r.b.apis.length);
-r = await call('/api/load'); ok('Cloudflare load metrics unavailable by platform design', r.s === 200 && r.b.server.ramUsedMb === null && r.b.server.cpuPct === null, r.b);
+r = await call('/api/load'); ok('server load: real RAM + CPU numbers (Vercel Node)', r.s === 200 && r.b.server.ramUsedMb > 0 && r.b.server.ramTotalMb >= r.b.server.ramUsedMb && r.b.server.cpuPct >= 0 && r.b.server.cpuPct <= 100 && r.b.server.cpuCores >= 1, r.b);
 r = await call('/api/daily-claim', { method: 'POST', ...auth }, user2); ok('daily claim', r.s === 200, r);
 r = await call('/api/daily-claim', { method: 'POST', ...auth }, user2); ok('daily claim twice 409', r.s === 409, r);
 r = await call('/api/spin', { method: 'POST', ...auth }, user2); ok('spin awards coins', r.s === 200 && [10,25,50,100,250].includes(r.b.reward) && r.b.index >= 0 && r.b.index < 5, r);
