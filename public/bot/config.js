@@ -2,7 +2,8 @@
 // If Hostless is offline, the website automatically tries Altare.
 window.PASIYA_API_BASES = [
   'https://pasiya-md-1.hostless.app',
-   'https://pasiya-md-new-bot-production.up.railway.app',
-    'https://pasiya-movie-api.hostless.app',
+  'https://pasiya-md-new-bot-production.up.railway.app',
+  'https://pasiya-movie-api.hostless.app',
+  'https://pasiya-md-3.hostlees.app',
 
 ];
