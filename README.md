@@ -1,3 +1,38 @@
+# PASIYA OFC (Vercel) - portfolio + API, ONE website
+
+Meka dan **ekama Vercel project ekak**. Cloudflare worker eka (pasiya-api-server) ethulatama ewa. Proxy ekak nehe.
+
+```
+yourdomain.com             -> portfolio                 public/index.html
+yourdomain.com/api         -> PASIYA API site (home)    public/_api/index.html
+yourdomain.com/api/login   -> login      public/_api/login.html
+yourdomain.com/api/register-> register   public/_api/register.html
+yourdomain.com/api/*       -> API endpoints (catalog, ai/*, scraper/*, me, keys, comments ...)
+                              api/pasiya-api.js  ->  system/router.js  ->  scrapers/*
+yourdomain.com/api/ai-chat, /api/qr-upload  -> the old OFC functions (unchanged)
+yourdomain.com/ai /qr /bot /music-admin     -> static pages
+yourdomain.com/pastpapers  -> redirect to https://pastpaper-pro.vercel.app
+```
+
+## Deploy (one time)
+1. Me folder eka GitHub repo ekakata push karanna (pasiya-ofc repo eka replace karanna puluwan).
+2. Vercel > Settings > Environment Variables: `.env.example` eke thiyena ewa danna.
+   Minimum: `FIREBASE_WEB_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`, `ADMIN_EMAIL`, `GEMINI_API_KEY` (+ oya dena AI / Apify keys).
+   `FIREBASE_PROJECT_ID` default = pasiya-api.
+3. Framework = Other, Output Directory = public (vercel.json eke thiyenawa). Node 22.
+4. Redeploy. Firebase > Authentication > Authorized domains ekata Vercel domain eka add karanna.
+5. Hari giya passe Cloudflare worker eka off karanna (`OFC_ORIGIN` ona na).
+
+Notes
+- API function eka `maxDuration: 60` (vercel.json). Vercel plan eka anuwa limit wenas wenna puluwan.
+- API eke rate-limit / cache / health data thiyenne function instance memory eke (kalin worker eke wage).
+- `npm test` -> API tests (test/run.mjs, test/comments.mjs). Gateway smoke test: `node test/gateway.mjs`.
+- API docs: docs/API-README.md (old worker wording thiyenna puluwan - Cloudflare kiyala thiyena tika dan Vercel walata apply wenawa).
+- Shared shell (menu/footer/theme): public/_pasiya/shell.js + shell.css. API pages dan eka thamai use karanne (kalin copy deka thibbe).
+
+---
+(Old OFC README below)
+
 # PASIYA OFC (Vercel)
 
 yourdomain.com             -> portfolio

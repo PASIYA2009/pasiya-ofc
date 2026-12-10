@@ -1,5 +1,8 @@
 {
   "outputDirectory": "public",
+  "functions": {
+    "api/pasiya-api.js": { "maxDuration": 60 }
+  },
   "redirects": [
     {
       "source": "/pastpapers/:path*",
@@ -8,25 +11,14 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/qr",
-      "destination": "/qr/index.html"
-    },
-    {
-      "source": "/ai",
-      "destination": "/ai/index.html"
-    },
-    {
-      "source": "/bot",
-      "destination": "/bot/index.html"
-    },
-    {
-      "source": "/music-admin",
-      "destination": "/music-admin/index.html"
-    },
-    {
-      "source": "/:path*",
-      "destination": "/api/pasiya-proxy?__p=/:path*"
-    }
+    { "source": "/qr", "destination": "/qr/index.html" },
+    { "source": "/ai", "destination": "/ai/index.html" },
+    { "source": "/bot", "destination": "/bot/index.html" },
+    { "source": "/music-admin", "destination": "/music-admin/index.html" },
+    { "source": "/favicon.ico", "destination": "/favicon.svg" },
+    { "source": "/api", "destination": "/_api/index.html" },
+    { "source": "/api/login", "destination": "/_api/login.html" },
+    { "source": "/api/register", "destination": "/_api/register.html" },
+    { "source": "/api/:path*", "destination": "/api/pasiya-api?__p=/api/:path*" }
   ]
 }
