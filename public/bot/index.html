@@ -133,6 +133,21 @@ requestAnimationFrame(f)}f()})();</script>
     <a href="#howto" data-pgo="pairTab" data-scroll="howCard"><svg class="ps-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 17h.01"/></svg><span>How to link</span><em class="ps-tag">Guide</em></a>
   </nav>
 </div>
+<style>
+.srvhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.srvrow{padding:12px 0;border-top:1px solid var(--line)}.srvrow:first-of-type{border-top:0}
+.srvtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+.srvtop small{font-weight:500;opacity:.75}
+.srvbar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}
+.srvbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34d399,#22d3ee);transition:width .5s}
+.srvbar i.hi{background:linear-gradient(90deg,#fbbf24,#f87171)}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+.badge.on{color:#34d399;border-color:rgba(52,211,153,.4)}.badge.off{color:#f87171;border-color:rgba(248,113,113,.4)}
+.srvsum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.srvsum div{text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px}
+.srvsum b{display:block;font-size:22px}.srvsum span{font-size:12px;opacity:.75}
+.fabset{position:fixed;left:14px;bottom:96px;z-index:50;display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(14px);color:inherit;font:inherit;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
+</style>
 <main class="wrap">
   <div class="top">
     <div class="brand"><div class="logo">🤖</div><div><h1>PASIYA MD</h1><small>WhatsApp bot · pair &amp; manage</small></div></div>
@@ -170,6 +185,12 @@ requestAnimationFrame(f)}f()})();</script>
         <div class="code hidden" id="qrBox" style="border-color:rgba(91,140,255,.5);background:rgba(91,140,255,.06)"><div id="qrImg" style="display:inline-block;padding:12px;border-radius:14px;background:#fff;line-height:0"></div><span id="qrNote">Waiting for QR…</span></div>
         <p class="msg" id="qmsg"></p>
       </div>
+    </div>
+    <div class="card" id="srvCard">
+      <div class="srvhead"><h3 style="margin:0">📡 Bot servers</h3><span class="badge" id="srvLive">Loading…</span></div>
+      <p class="sub">Live capacity of every bot server. A new number goes to the first server that has a free slot.</p>
+      <div class="srvsum"><div><b id="sumFree">–</b><span>Free slots</span></div><div><b id="sumUsed">–</b><span>Bots linked</span></div><div><b id="sumCmd">–</b><span>Commands</span></div></div>
+      <div id="srvList" style="margin-top:10px"></div>
     </div>
     <div class="card" id="howCard">
       <h3>How to link</h3><p class="sub">Takes about 30 seconds.</p>
@@ -241,6 +262,7 @@ requestAnimationFrame(f)}f()})();</script>
     </div>
   </section>
 </main>
+<button class="fabset" id="fabSet" type="button">⚙️ Settings</button>
 <div class="toast" id="toast"></div>
 
 <script src="/bot/config.js?v=11"></script><script>const normApi=u=>String(u||'').trim().replace(/\/+$/,'');let bases=(Array.isArray(window.PASIYA_API_BASES)?window.PASIYA_API_BASES:[window.PASIYA_API_BASE]).map(normApi).filter(u=>u&&!/YOUR[-_ ]/i.test(u));try{const q=new URLSearchParams(location.search).get('api');if(q){const v=normApi(q);bases=[v,...bases.filter(x=>x!==v)]}}catch{}try{const last=normApi(localStorage.getItem('pm_active_api'));if(last&&bases.includes(last))bases=[last,...bases.filter(x=>x!==last)]}catch{}let base=bases[0]||'';const $=id=>document.getElementById(id);
@@ -393,4 +415,21 @@ $('save').onclick=async()=>{
   try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify({...cur,botName:$('botName').value,reaction:$('reaction').value,aiName:$('aiName').value,statusEmoji:$('statusEmoji').value,aiMode:aiModeOf()})});cur=derive(d.settings);paint();say('smsg','Saved. Your bot is updated ✅','good');toast('Settings saved')}
   catch(e){if(e.status===401){logout(e.message)}else say('smsg',e.message,'error')}finally{$('save').disabled=false}};
 if(token)loadMe();
-</script></body></html>
+</script><script>
+/* ---- live server capacity + command count (names are always Server 1, Server 2 ...) ---- */
+async function loadSrv(){
+  try{
+    const d=await api('/api/public-status');
+    $('sumFree').textContent=d.totalFree;$('sumUsed').textContent=d.totalUsed+'/'+d.totalMax;$('sumCmd').textContent=d.commands;
+    const on=d.servers.filter(x=>x.online).length;
+    $('srvLive').className='badge '+(on?'on':'off');$('srvLive').textContent=on?('● '+on+'/'+d.servers.length+' online'):'● Offline';
+    $('srvList').innerHTML=d.servers.map(x=>{
+      const pct=Math.round(x.used/x.max*100);
+      return '<div class="srvrow"><div class="srvtop"><span>'+x.name+' <small>'+(x.online?'':'(offline)')+'</small></span><span><small>'+x.used+' / '+x.max+' used · '+x.free+' free</small></span></div><div class="srvbar"><i class="'+(pct>=85?'hi':'')+'" style="width:'+pct+'%"></i></div></div>';
+    }).join('')||'<p class="sub">No servers reported yet.</p>';
+  }catch(e){$('srvLive').className='badge off';$('srvLive').textContent='● Unavailable'}
+}
+loadSrv();setInterval(loadSrv,10000);
+$('fabSet').addEventListener('click',()=>{const t=document.querySelector('.tab[data-tab="setTab"]');if(t)t.click();scrollTo({top:0,behavior:'smooth'})});
+</script>
+</body></html>
