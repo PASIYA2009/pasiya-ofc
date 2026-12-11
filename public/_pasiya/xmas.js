@@ -19,6 +19,8 @@
     '.ps-xm-sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}' +
     '.ps-xm-row[aria-checked="true"] .ps-xm-sw{background:#22c55e}.ps-xm-row[aria-checked="true"] .ps-xm-sw:after{transform:translateX(18px)}' +
     '.ps-xm-row[disabled]{opacity:.6}' +
+    '.ps-xm-fab{position:fixed;left:14px;bottom:96px;z-index:60;width:48px;min-height:48px;height:48px;padding:0;justify-content:center;border-radius:50%;font-size:22px;box-shadow:0 10px 28px rgba(0,0,0,.4)}' +
+    '.ps-xm-fab[aria-checked="false"]{filter:grayscale(1);opacity:.7}' +
     '#psXmasToast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);z-index:9999;padding:10px 18px;border-radius:99px;background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(255,255,255,.18);font-size:14px;opacity:0;transition:.3s;pointer-events:none;max-width:88vw;text-align:center}' +
     '#psXmasToast.show{opacity:1;transform:translate(-50%,0)}';
   D.head.appendChild(st);
@@ -68,14 +70,29 @@
 
   /* ---------- admin switch (inside the left menu, ADMIN section) ---------- */
   function syncRows() { Array.prototype.forEach.call(D.querySelectorAll('.ps-xm-row'), function (b) { b.setAttribute('aria-checked', on ? 'true' : 'false'); }); }
+  function isAdmin() { var P = window.PS; return !!(P && P.me && P.me.role === 'admin'); }
+  function rowHtml() { return '<button type="button" class="ps-xm-row" role="switch" aria-checked="' + on + '"><span>\u2744\uFE0F Christmas snow</span><i class="ps-xm-sw"></i></button>'; }
   function inject() {
-    var adm = D.querySelectorAll('[data-ps-admin]');
-    Array.prototype.forEach.call(adm, function (el) {
-      if (!el.innerHTML.trim() || el.querySelector('.ps-xm')) return;   // empty = not an admin (or API page)
+    var fab = D.getElementById('psXmFab');
+    if (!isAdmin()) {   // not signed in / not the admin: nothing is shown
+      Array.prototype.forEach.call(D.querySelectorAll('.ps-xm'), function (n) { n.remove(); });
+      if (fab) fab.remove();
+      return;
+    }
+    // 1) left menu (every site, including the API site): ADMIN section
+    Array.prototype.forEach.call(D.querySelectorAll('[data-ps-admin]'), function (el) {
+      if (el.querySelector('.ps-xm')) return;
       var w = D.createElement('div'); w.className = 'ps-xm';
-      w.innerHTML = '<button type="button" class="ps-xm-row" role="switch" aria-checked="' + on + '"><span>❄️ Christmas snow</span><i class="ps-xm-sw"></i></button>';
+      w.innerHTML = (el.innerHTML.trim() ? '' : '<div class="ps-sec">ADMIN</div>') + rowHtml();
       el.appendChild(w);
     });
+    // 2) always-visible round button for the admin only (bottom-left), so the switch is never hidden
+    if (!fab) {
+      fab = D.createElement('button'); fab.type = 'button'; fab.id = 'psXmFab'; fab.className = 'ps-xm-row ps-xm-fab';
+      fab.setAttribute('role', 'switch'); fab.setAttribute('aria-label', 'Christmas snow on/off'); fab.title = 'Christmas snow on/off (admin)';
+      fab.setAttribute('aria-checked', on ? 'true' : 'false'); fab.innerHTML = '\u2744\uFE0F';
+      D.body.appendChild(fab);
+    }
   }
   D.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.ps-xm-row'); if (!b || b.disabled) return;

@@ -204,6 +204,7 @@ function inject(html, app) {
     '<style>html{background:#070a14}</style><link rel="stylesheet" href="/_pasiya/palette.css"><script>' + ACCENT_BOOT + '</script>' +
     (theme ? '<link rel="stylesheet" href="/_pasiya/theme.css">' : "") +
     (app.native ? "" : '<link rel="stylesheet" href="/_pasiya/shell.css"><script>window.PS_ROLE=' + JSON.stringify(app.role || "") + '</script><script defer src="/_pasiya/shell.js"></script>') +
+    '<script defer src="/_pasiya/xmas.js?v=1"></script>' +   // Christmas snow on every proxied site, also the native API page
     (home ? homeGuard(home) : "") +
     (autoTheme ? '<script defer src="/_pasiya/autotheme.js"></script>' : "");
   // NOTE: no loading screen on proxied sites any more - the loading animation belongs to the OFC portfolio only (public/index.html)
