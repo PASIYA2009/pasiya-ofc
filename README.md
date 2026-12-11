@@ -67,3 +67,10 @@ Admin-only page: upload mp3 to GitHub (`public/music`), switch songs ON/OFF, reo
 - Files: `public/pasiya-comments.js` (new), comment box in `public/index.html`, styles at the end of `pasiyaofc-plus.css`; the old localStorage code was removed from `pasiyaofc.js`.
 - **Deploy order:** 1) deploy the API worker (it has the new `/api/comments`), 2) redeploy this site. Needs `FIREBASE_SERVICE_ACCOUNT_JSON` + `ADMIN_EMAIL` on the worker.
 - Settings popup now has an **Admin Panel** button for the admin (shared `shell.js` / `shell.css`, copied to both repos).
+
+## 🎄 Christmas snow (admin switch)
+- Snow + a red/green stripe at the top of every page: `public/_pasiya/xmas.js` (loaded by `shell.js`), switch API: `api/snow.js`.
+- Only the admin can turn it ON/OFF: log in with the admin Gmail, open the left menu > ADMIN > **Christmas snow**. It changes for every visitor.
+- Vercel > Settings > Environment Variables: `SNOW_DB_URL` (Firebase Realtime DB URL, same one the bot uses) and `SNOW_DB_SECRET` (database secret). Redeploy after adding them.
+- Without those variables the snow stays ON and the switch shows a "set SNOW_DB_URL" message.
+- To remove Christmas after the season: switch it OFF, or delete the `xmas.js` line at the end of `shell.js`.

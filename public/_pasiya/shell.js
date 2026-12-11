@@ -810,6 +810,7 @@
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
   }
+  try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=1'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
   P.setAccent = setAccent; P.applyDefaultAccent = applyDefaultAccent; P.render = renderAll; P.openMenu = openMenu;
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
