@@ -1,0 +1,25 @@
+/* PASIYA NEXUS: settings UI + switches. Always loaded (never disabled by the skin switch). */
+html.nx-skin-off .nx-bg,html.nx-skin-off .nx-prog,html.nx-skin-off .nx-spot{display:none!important}
+html.nx-no-spot .nx-spot{display:none!important}
+html.nx-calm *,html.nx-calm *::before,html.nx-calm *::after{animation:none!important}
+html[data-nx-bg=aurora] #psbg,html[data-nx-bg=aurora] canvas#bg,html[data-nx-bg=plain] #psbg,html[data-nx-bg=plain] canvas#bg{display:none!important}
+html[data-nx-bg=stars] .nx-bg,html[data-nx-bg=plain] .nx-bg{display:none!important}
+
+.nx-set{padding:2px 2px 6px}
+.nx-head{display:flex;align-items:baseline;justify-content:space-between;margin:4px 4px 8px}
+.nx-head b{font-size:13px}.nx-head span{font-size:11px;color:var(--s-muted,#8b97b3)}
+.nx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:12px;cursor:pointer;transition:background .2s}
+.nx-row:hover{background:rgba(255,255,255,.05)}
+.nx-row b{display:block;font-size:13px;font-weight:600}.nx-row small{display:block;font-size:11px;color:var(--s-muted,#8b97b3);margin-top:1px}
+.nx-row input{position:absolute;opacity:0;pointer-events:none}
+.nx-sw{flex:none;position:relative;width:38px;height:22px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .25s}
+.nx-sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.nx-row input:checked~.nx-sw{background:var(--a,#f04b5b)}.nx-row input:checked~.nx-sw::after{transform:translateX(16px)}
+.nx-row input:focus-visible~.nx-sw{outline:2px solid #fff;outline-offset:2px}
+.nx-lbl{margin:8px 10px 6px;font-size:11px;color:var(--s-muted,#8b97b3)}
+.nx-seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0 6px}
+.nx-seg button,.nx-reset{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:600 12px inherit;padding:9px 6px;border-radius:10px;cursor:pointer;transition:.2s}
+.nx-seg button:hover,.nx-reset:hover{border-color:var(--a,#f04b5b)}
+.nx-seg button.on{background:var(--a,#f04b5b);border-color:transparent;color:var(--on-a,#fff)}
+.nx-reset{display:block;width:calc(100% - 12px);margin:10px 6px 2px;color:var(--s-muted,#8b97b3)}
+.nx-set.nx-dim .nx-row:nth-of-type(n+3),.nx-set.nx-dim .nx-seg,.nx-set.nx-dim .nx-lbl{opacity:.4}

@@ -1,0 +1,89 @@
+/* PASIYA NEXUS skin: aurora background + glass cards + glow animations (loads LAST) */
+:root{--nx-bg:#050716;--nx-a:var(--a,#f04b5b);--nx-b:color-mix(in srgb,var(--a,#f04b5b) 45%,#3b82f6);--nx-c:color-mix(in srgb,var(--a,#f04b5b) 40%,#a855f7)}
+html{background:var(--nx-bg)}
+body{background:transparent!important}
+
+/* ---------- animated aurora background ---------- */
+.nx-bg{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:
+  radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--nx-a) 16%,#0a1030) 0,transparent 60%),var(--nx-bg)}
+.nx-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;mix-blend-mode:screen;will-change:transform}
+.nx-blob.b1{width:52vmax;height:52vmax;left:-14vmax;top:-18vmax;background:var(--nx-a);animation:nxDrift1 22s ease-in-out infinite alternate}
+.nx-blob.b2{width:46vmax;height:46vmax;right:-16vmax;top:12vh;background:var(--nx-b);animation:nxDrift2 28s ease-in-out infinite alternate}
+.nx-blob.b3{width:40vmax;height:40vmax;left:20vw;bottom:-22vmax;background:var(--nx-c);animation:nxDrift3 25s ease-in-out infinite alternate}
+@keyframes nxDrift1{to{transform:translate(18vw,14vh) scale(1.2) rotate(40deg)}}
+@keyframes nxDrift2{to{transform:translate(-20vw,18vh) scale(.85) rotate(-30deg)}}
+@keyframes nxDrift3{to{transform:translate(14vw,-16vh) scale(1.15)}}
+.nx-grid{position:absolute;inset:0;opacity:.5;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1.4px);background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 35%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 80% 70% at 50% 35%,#000 20%,transparent 75%);animation:nxGrid 40s linear infinite}
+@keyframes nxGrid{to{background-position:34px 34px}}
+#psbg{opacity:.55!important}
+
+/* scroll progress bar on top */
+.nx-prog{position:fixed;left:0;top:0;height:3px;width:100%;z-index:3000;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--nx-a),var(--nx-b),var(--nx-c));box-shadow:0 0 14px var(--nx-a)}
+
+/* cursor spotlight */
+.nx-spot{position:fixed;width:520px;height:520px;left:0;top:0;z-index:-1;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .4s;
+  background:radial-gradient(circle,rgba(var(--a-rgb,240,75,91),.16),transparent 65%);transform:translate(-50%,-50%)}
+.nx-spot.on{opacity:1}
+
+/* ---------- hero ---------- */
+.profile .photo-wrap{background:conic-gradient(from 0deg,var(--nx-a),var(--nx-b),var(--nx-c),var(--nx-a))!important;animation:nxSpin 7s linear infinite,float 5s ease-in-out infinite!important;
+  box-shadow:0 0 60px rgba(var(--a-rgb,240,75,91),.35),0 0 120px rgba(var(--a-rgb,240,75,91),.15)!important}
+.profile .profile-photo{animation:nxSpinBack 7s linear infinite;border-color:var(--nx-bg)!important}
+@keyframes nxSpin{to{rotate:360deg}}
+@keyframes nxSpinBack{to{rotate:-360deg}}
+.profile h1{background:linear-gradient(100deg,#fff 0%,var(--nx-a) 30%,var(--nx-c) 55%,#fff 80%)!important;background-size:260% auto!important;
+  -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;animation:shine 6s linear infinite!important;
+  filter:drop-shadow(0 6px 30px rgba(var(--a-rgb,240,75,91),.35))}
+.status-pill{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important;color:#d6e2ff!important;backdrop-filter:blur(10px);position:relative;overflow:hidden}
+.status-pill::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 50%,transparent 70%);transform:translateX(-120%);animation:nxSweep 4s ease-in-out infinite}
+@keyframes nxSweep{55%,100%{transform:translateX(120%)}}
+.typing-line{font-size:17px!important}
+.intro{color:#a9b6d6!important}
+
+/* ---------- glass cards with glow border + spotlight ---------- */
+.link-card,.skill,.about-card,.comment-box,.comment,.ps-terminal{position:relative;isolation:isolate;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.02))!important;
+  border:1px solid rgba(255,255,255,.1)!important;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)!important;border-radius:20px!important;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s!important;transform-style:preserve-3d}
+.link-card::before,.skill::before,.about-card::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(var(--a-rgb,240,75,91),.28),transparent 70%)}
+.link-card:hover::before,.skill:hover::before,.about-card:hover::before{opacity:1}
+.link-card::after{content:"";position:absolute;inset:-1px;border-radius:inherit;z-index:-1;pointer-events:none;padding:1px;opacity:0;transition:opacity .35s;
+  background:conic-gradient(from var(--nx-ang,0deg),transparent 0 55%,var(--nx-a),var(--nx-c),transparent 95%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nxAng 3.5s linear infinite}
+.link-card:hover::after{opacity:1}
+@property --nx-ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes nxAng{to{--nx-ang:360deg}}
+.link-card:hover,.skill:hover{border-color:rgba(var(--a-rgb,240,75,91),.5)!important;box-shadow:0 22px 60px rgba(var(--a-rgb,240,75,91),.18),inset 0 1px 0 rgba(255,255,255,.14)!important}
+.link-card .icon,.about-icon{background:linear-gradient(135deg,rgba(var(--a-rgb,240,75,91),.28),rgba(var(--a-rgb,240,75,91),.06))!important;box-shadow:0 0 22px rgba(var(--a-rgb,240,75,91),.25);transition:transform .35s}
+.link-card:hover .icon{transform:rotate(-8deg) scale(1.12) translateZ(20px)}
+.link-card .arrow{transition:transform .3s,color .3s}
+.link-card:hover .arrow{transform:translate(4px,-4px);color:var(--nx-a)}
+.link-card.featured{background:linear-gradient(120deg,rgba(var(--a-rgb,240,75,91),.22),rgba(255,255,255,.03))!important}
+.badge{background:linear-gradient(90deg,var(--nx-a),var(--nx-c))!important;color:#fff!important;border-radius:999px!important;animation:nxPulse 2.2s ease-in-out infinite}
+@keyframes nxPulse{50%{box-shadow:0 0 0 6px rgba(var(--a-rgb,240,75,91),0)}0%{box-shadow:0 0 0 0 rgba(var(--a-rgb,240,75,91),.55)}}
+
+/* section headings */
+.section-heading h2{font-size:19px!important;letter-spacing:.2px;background:linear-gradient(90deg,#fff,#b9c6ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.section-heading .line{height:2px!important;background:linear-gradient(90deg,transparent,var(--nx-a))!important}
+.section-heading .line:last-child{background:linear-gradient(90deg,var(--nx-a),transparent)!important}
+
+/* skills: floating idle motion */
+.skill>i{filter:drop-shadow(0 0 10px currentColor)}
+.skill:nth-child(odd){animation:nxBob 5s ease-in-out infinite}
+.skill:nth-child(even){animation:nxBob 6s ease-in-out -2s infinite}
+@keyframes nxBob{50%{translate:0 -5px}}
+
+/* inputs / buttons */
+.comment-box textarea,.comment-box input{background:rgba(0,0,0,.35)!important;border-color:rgba(255,255,255,.1)!important;border-radius:14px!important}
+.comment-box textarea:focus{box-shadow:0 0 0 3px rgba(var(--a-rgb,240,75,91),.2)!important}
+#commentBtn{background:linear-gradient(100deg,var(--nx-a),var(--nx-c))!important;box-shadow:0 8px 24px rgba(var(--a-rgb,240,75,91),.35);transition:transform .25s,box-shadow .25s!important}
+#commentBtn:hover{transform:translateY(-2px) scale(1.03)}
+.scroll-hint i{animation:bounce 1.5s infinite}
+
+
+@media (hover:none){.nx-spot{display:none}}
+@media (prefers-reduced-motion:reduce){.nx-blob,.nx-grid,.profile .photo-wrap,.profile .profile-photo,.skill,.badge,.link-card::after,.status-pill::after{animation:none!important}}
