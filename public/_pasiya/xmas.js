@@ -41,7 +41,9 @@
   function make(anywhere) {
     return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: Math.random() * 2.6 + .8, v: Math.random() * .9 + .5, p: Math.random() * 6.28, s: Math.random() * .012 + .004, d: Math.random() * 1.2 - .6 };
   }
+  function calm() { return false; }   // snow has its own switch (Page look > Falling snow)
   function frame() {
+    if (calm()) { raf = 0; return; }
     ctx.clearRect(0, 0, W, H);
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i]; f.p += f.s * 3; f.y += f.v * (.6 + f.r / 3); f.x += Math.sin(f.p) * .5 + f.d * .25;
@@ -57,10 +59,11 @@
       canvas = D.createElement('canvas'); canvas.id = 'psSnow'; canvas.setAttribute('aria-hidden', 'true');
       ctx = canvas.getContext('2d'); D.body.appendChild(canvas); addEventListener('resize', size);
     }
-    canvas.hidden = false; size(); cancelAnimationFrame(raf); if (!reduce) raf = requestAnimationFrame(frame);
+    canvas.hidden = false; size(); cancelAnimationFrame(raf); raf = 0; if (!reduce && !calm()) raf = requestAnimationFrame(frame);
   }
   function stop() { cancelAnimationFrame(raf); raf = 0; if (canvas) { canvas.hidden = true; ctx.clearRect(0, 0, W, H); } }
-  D.addEventListener('visibilitychange', function () { if (!on || reduce) return; if (D.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) raf = requestAnimationFrame(frame); });
+  D.addEventListener('visibilitychange', function () { if (!on || reduce) return; if (D.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !calm()) raf = requestAnimationFrame(frame); });
+  D.addEventListener('ps:anim', function () { if (on && !reduce && !D.hidden && !raf && !calm()) raf = requestAnimationFrame(frame); });
 
   function apply(v, remember) {
     on = !!v; bar.hidden = !on;

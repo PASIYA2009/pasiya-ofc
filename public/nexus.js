@@ -1,7 +1,7 @@
 /* PASIYA NEXUS: aurora layers, spotlight, tilt, scroll progress + GLOBAL settings (one set, applied on every page and every open tab) */
 (function(){
   var D=document,H=D.documentElement;
-  var reduceOS=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(hover:none)').matches;
+  var reduceOS=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(hover:none)').matches||matchMedia('(pointer:coarse)').matches;
   function role(){
     if(window.PS_ROLE)return window.PS_ROLE;
     var p=location.pathname;
@@ -10,9 +10,12 @@
   }
   var ROLE=role(),KEY='nexus_cfg';
   var NAMES={ofc:'OFC',bot:'WA Bot',qr:'QR',ai:'AI',api:'API',papers:'Past Papers'};
-  var DEF={skin:true,motion:!reduceOS,bg:'both',spot:true,tilt:true,snow:true};
+  /* background animation starts OFF everywhere (snow too on phones); anyone can switch it ON in Settings > Page look */
+  var DEF={skin:true,motion:false,bg:'both',spot:true,tilt:true,snow:!touch};
   var cfg=load();
-  function load(){var c={},k;try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}for(k in DEF)if(typeof c[k]!==typeof DEF[k])c[k]=DEF[k];if(['both','aurora','stars','plain'].indexOf(c.bg)<0)c.bg='both';c.skin=true;/* Nexus skin is always on (no switch any more) */return c}
+  function load(){var c={},k;try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}for(k in DEF)if(typeof c[k]!==typeof DEF[k])c[k]=DEF[k];if(['both','aurora','stars','plain'].indexOf(c.bg)<0)c.bg='both';c.skin=true;/* Nexus skin is always on (no switch any more) */
+    if(c.v!==3){c.motion=false;if(touch)c.snow=false}/* background animation is OFF by default everywhere; older saved settings start calm once */
+    c.v=3;return c}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
 
   /* apply settings to the page (runs at start and on every change) */
@@ -76,7 +79,7 @@
     var anchor=pop.querySelector('.ps-settings-music');if(!anchor)return false;
     var box=D.createElement('div');box.className='nx-set';
     box.innerHTML='<div class="nx-head"><b>Page look</b><span>'+(NAMES[ROLE]||ROLE)+' only</span></div>'+
-      sw('motion','Animations','Turn all motion off to save battery')+
+      sw('motion','Background animation','Moving glow, stars and grid (off = static, saves battery)')+
       sw('spot','Cursor glow','Light that follows the mouse')+
       sw('tilt','3D card tilt','Cards lean toward the pointer')+
       sw('snow','Falling snow \u2744\uFE0F','Christmas snow and the top stripe')+

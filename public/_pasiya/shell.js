@@ -61,10 +61,11 @@
   // one global "Page look" config (nexus.js): motion + background choice drive the canvas, the rising squares and page animations
   var anim = function (k) {
     var c = {}; try { c = JSON.parse(LS.get('nexus_cfg') || '{}') || {}; } catch (e) {}
-    var motion = c.motion !== false, bg = c.bg || 'both';
+    var touch = false; try { touch = matchMedia('(hover: none)').matches || matchMedia('(pointer: coarse)').matches; } catch (e) {}
+    var motion = c.v !== 3 ? false : c.motion !== false, bg = c.bg || 'both';
     if (k === 'bg') return motion && bg !== 'plain' ? '1' : '0';
     if (k === 'rise') return motion && (bg === 'both' || bg === 'stars') ? '1' : '0';
-    if (k === 'ui') return motion ? '1' : '0';
+    if (k === 'ui') return '1';   // the switch controls the BACKGROUND only, never the page UI
     return '1';
   };
   function applyAnim() {
@@ -746,9 +747,7 @@
   // ====================================================================================
   function bootBg() {
     if (D.getElementById('psbg')) return;
-    // phones / tablets: a full-screen animated canvas + blurred CSS blobs + snow canvas at the same time ran out of GPU memory (black screen) and made scrolling lag.
-    // On touch devices we keep the static CSS background (nexus.css .nx-bg) and skip this canvas.
-    try { if (matchMedia('(hover: none)').matches || matchMedia('(pointer: coarse)').matches || innerWidth < 820) return; } catch (e) {}
+    var phone = false; try { phone = matchMedia('(hover: none)').matches || matchMedia('(pointer: coarse)').matches; } catch (e) {}   // phones: lighter canvas (1x pixels, fewer nodes)
     var c = D.createElement('canvas'); c.id = 'psbg'; c.setAttribute('aria-hidden', 'true'); D.body.insertBefore(c, D.body.firstChild);
     var x = c.getContext('2d'); if (!x) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -761,10 +760,10 @@
     function resize(ev) {
       // Mobile browsers fire 'resize' while scrolling (address bar hides/shows). Re-allocating the canvas clears it = white flash. Ignore height-only changes.
       if (ev && W && Math.abs(innerWidth - W) < 2 && Math.abs(innerHeight - Hh) < 220) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; Hh = innerHeight;
+      var dpr = phone ? 1 : Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; Hh = innerHeight;
       c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(64, Math.max(20, W * Hh / 24000))); nodes = [];
-      var rc = Math.round(Math.min(40, Math.max(14, W * Hh / 38000))); rise = [];
+      var n = Math.round(Math.min(phone ? 28 : 64, Math.max(20, W * Hh / 24000))); nodes = [];
+      var rc = Math.round(Math.min(phone ? 16 : 40, Math.max(14, W * Hh / 38000))); rise = [];
       for (var ri = 0; ri < rc; ri++) rise.push(newRise(true));
       for (var i = 0; i < n; i++) nodes.push({ x: Math.random() * W, y: Math.random() * Hh, vx: (Math.random() - .5) * .24, vy: (Math.random() - .5) * .24, r: Math.random() * 1.3 + .6, k: Math.random() });
       draw(performance.now(), 1);
@@ -888,7 +887,7 @@
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
   }
-  try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=2'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
+  try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=4'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
   P.setAccent = setAccent; P.applyDefaultAccent = applyDefaultAccent; P.render = renderAll; P.openMenu = openMenu;
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
