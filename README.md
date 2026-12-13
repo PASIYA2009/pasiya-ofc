@@ -117,7 +117,7 @@ Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 - **Admin fix:** `ADMIN_EMAIL` is trimmed, case-insensitive, accepts a comma list, ignores Gmail dots/+tags. Admin also needs a *verified* e-mail (Google login is always verified). `/api/config` shows `adminConfigured`.
 - **Pages:** `/login` (username or e-mail, Google) and `/register` (username, e-mail, confirm password, `SIGNUP_COINS` bonus). No GitHub, no Cloudflare check.
 - **Endpoints:** `scrapers/newsfeeds.js` (36 news sites + all-in-one), `search.js`, `utility.js`, `extras.js` (F-Droid APK, Internet Archive music, TikTok public avatar, Wikimedia live wallpapers, Web2Zip).
-- **Status:** the dashboard now has a **USERS** card (registered accounts, cached 60 s).
+- **Status:** one **USERS · REQUESTS 24H** card shows registered accounts (cached 60 s) and requests in the last 24 h. EDGE SERVER works on Cloudflare and Vercel.
 - Not built on purpose: WhatsApp channel reacts (spam / engagement faking), WhatsApp DP saver (privacy), pirated APK / MP3 sites.
 
 ## One login with the OFC site (Vercel)

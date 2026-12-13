@@ -12,7 +12,7 @@
   var NAMES={ofc:'OFC',bot:'WA Bot',qr:'QR',ai:'AI',api:'API',papers:'Past Papers'};
   var DEF={skin:true,motion:!reduceOS,bg:'both',spot:true,tilt:true,snow:true};
   var cfg=load();
-  function load(){var c={},k;try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}for(k in DEF)if(typeof c[k]!==typeof DEF[k])c[k]=DEF[k];if(['both','aurora','stars','plain'].indexOf(c.bg)<0)c.bg='both';return c}
+  function load(){var c={},k;try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}for(k in DEF)if(typeof c[k]!==typeof DEF[k])c[k]=DEF[k];if(['both','aurora','stars','plain'].indexOf(c.bg)<0)c.bg='both';c.skin=true;/* Nexus skin is always on (no switch any more) */return c}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
 
   /* apply settings to the page (runs at start and on every change) */
@@ -76,7 +76,6 @@
     var anchor=pop.querySelector('.ps-settings-music');if(!anchor)return false;
     var box=D.createElement('div');box.className='nx-set';
     box.innerHTML='<div class="nx-head"><b>Page look</b><span>'+(NAMES[ROLE]||ROLE)+' only</span></div>'+
-      sw('skin','Nexus skin','Glass cards and glow on every page')+
       sw('motion','Animations','Turn all motion off to save battery')+
       sw('spot','Cursor glow','Light that follows the mouse')+
       sw('tilt','3D card tilt','Cards lean toward the pointer')+

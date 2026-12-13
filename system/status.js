@@ -41,6 +41,18 @@ export async function serverLoad() {
   return { ramUsedMb: used, ramTotalMb: total, ramPct: Math.min(100, Math.round((used / total) * 100)), cpuPct, cpuCores: 1, load1: Math.round((WIN.length / 60) * 100) / 100, estimated: true, isolateUptimeSec: BOOT ? Math.round((now - BOOT) / 1000) : 0 };
 }
 
+
+// Which edge answered this request. Works on Cloudflare (request.cf / cf-ray) AND on Vercel (x-vercel-id = "sin1::iad1::abc-123": first part = edge region).
+function edgeInfo(req, h) {
+  const cf = req.cf || {};
+  const ray = (h('cf-ray') || '').split('-')[1] || (h('cf-ray') || '').split('-')[0] || '';
+  const vid = (h('x-vercel-id') || '').split('::')[0] || '';
+  const colo = cf.colo || ray || vid || null;
+  const network = (cf.colo || h('cf-ray')) ? 'Cloudflare' : (h('x-vercel-id') ? 'Vercel' : (h('server') || 'Edge network'));
+  const protocol = cf.httpProtocol || h('x-forwarded-proto') && String(h('x-forwarded-proto')).toUpperCase() || null;
+  return { colo, network, protocol };
+}
+
 export async function status(req, env) {
   const h = (k) => req.headers.get(k);
   let db = { ok: false, name: 'Firebase Firestore', note: 'Not configured' };
@@ -60,7 +72,7 @@ export async function status(req, env) {
     status: db.ok || !env.FIREBASE_SERVICE_ACCOUNT_JSON ? 'Online' : 'Degraded',
     ip: (h('x-forwarded-for') || '').split(',')[0].trim() || h('x-real-ip') || null,
     location: [city, h('cf-ipcountry')].filter(Boolean).join(', ') || null,
-    edge: { colo: (h('cf-ray') || '').split('-')[0] || null, protocol: null, network: 'Cloudflare' },
+    edge: edgeInfo(req, h),
     database: db,
     uptimeMs: started && !isNaN(started) ? Date.now() - started : null,
     endpoints: visible.length,
