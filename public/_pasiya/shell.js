@@ -58,7 +58,15 @@
 
   // ---------- animation settings (each visitor's own; saved in the browser and applied on EVERY page / open tab) ----------
   var ANIM_DEF = { bg: '1', rise: '1', ui: '1', speed: '1' };
-  var anim = function (k) { var v = LS.get('pasiya_anim_' + k); return v == null || v === '' ? ANIM_DEF[k] : v; };
+  // one global "Page look" config (nexus.js): motion + background choice drive the canvas, the rising squares and page animations
+  var anim = function (k) {
+    var c = {}; try { c = JSON.parse(LS.get('nexus_cfg') || '{}') || {}; } catch (e) {}
+    var motion = c.motion !== false, bg = c.bg || 'both';
+    if (k === 'bg') return motion && bg !== 'plain' ? '1' : '0';
+    if (k === 'rise') return motion && (bg === 'both' || bg === 'stars') ? '1' : '0';
+    if (k === 'ui') return motion ? '1' : '0';
+    return '1';
+  };
   function applyAnim() {
     H.classList.toggle('ps-calm', anim('ui') === '0');
     $$('[data-ps-anim]').forEach(function (b) {
@@ -69,7 +77,7 @@
     D.dispatchEvent(new CustomEvent('ps:anim'));
   }
   function setAnim(k, v) { LS.set('pasiya_anim_' + k, v); applyAnim(); }
-  addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('pasiya_anim_') === 0) applyAnim(); });
+  addEventListener('storage', function (e) { if (!e.key || e.key === 'nexus_cfg') applyAnim(); });
   P.anim = anim; P.setAnim = setAnim;
 
   // ---------- theme accent (shared by every site) ----------
@@ -391,10 +399,7 @@
     settingsPop.setAttribute('aria-hidden', 'true');
     settingsPop.innerHTML = '<div class="ps-settings-title">' + ico('settings') + '<b>Settings · ' + esc(SITE.n) + '</b><button type="button" class="ps-settings-close" aria-label="Close settings">×</button></div>' +
       ('<section class="ps-api-settings" id="psApiSettings"><div class="ps-api-balance"><small>YOUR COIN BALANCE</small><strong id="psApiCoins">—</strong></div><div class="ps-api-shortcuts">' + [['wallet', 'Coin wallet'], ['history', 'Coin history'], ['profile', 'API keys & profile']].map(function (x) { return ROLE === 'api' ? '<button type="button" data-go="' + x[0] + '">' + x[1] + '</button>' : '<a href="' + accountHash(x[0]) + '">' + x[1] + '</a>'; }).join('') + '</div><div class="ps-api-admin" id="psApiAdmin" hidden></div><div class="ps-api-history-head">Recent coin activity</div><div class="ps-api-history" id="psApiHistory">Sign in to view coin history.</div><div class="ps-api-keys-head">API keys</div><div class="ps-api-keys" id="psApiKeys">Sign in to view your API keys.</div></section><div class="ps-settings-divider"></div>') +
-      '<div class="ps-settings-page" data-ps-settings-page></div><div class="ps-settings-divider"></div><div class="ps-settings-music"><div><small>BACKGROUND MUSIC</small><b id="psSettingsTrack">PASIYA Music Player</b></div><div class="ps-settings-music-controls"><button type="button" data-ps-music="prev" aria-label="Previous song">‹</button><button type="button" data-ps-music="play" aria-label="Play or pause">▶</button><button type="button" data-ps-music="next" aria-label="Next song">›</button></div></div><div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('settings') + '<span>Animations</span></div><div class="ps-anim-set">' +
-        [['bg', 'Background animation'], ['rise', 'Floating squares & bubbles'], ['ui', 'Page animations']].map(function (x) { return '<button type="button" class="ps-anim-row" role="switch" data-ps-anim="' + x[0] + '" aria-checked="true"><span>' + x[1] + '</span><i class="ps-xm-sw"></i></button>'; }).join('') +
-        '<div class="ps-anim-speed"><small>Background speed</small><div>' + [['0.5', 'Slow'], ['1', 'Normal'], ['1.8', 'Fast']].map(function (x) { return '<button type="button" data-ps-anim="speed" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div></div>' +
-        '<div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('palette') + '<span>Theme colour</span></div><div data-ps-dots></div>';
+      '<div class="ps-settings-page" data-ps-settings-page></div><div class="ps-settings-divider"></div><div class="ps-settings-music"><div><small>BACKGROUND MUSIC</small><b id="psSettingsTrack">PASIYA Music Player</b></div><div class="ps-settings-music-controls"><button type="button" data-ps-music="prev" aria-label="Previous song">‹</button><button type="button" data-ps-music="play" aria-label="Play or pause">▶</button><button type="button" data-ps-music="next" aria-label="Next song">›</button></div></div><div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('palette') + '<span>Theme colour</span></div><div data-ps-dots></div>';
     b.appendChild(settingsPop);
     settingsPop.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-ps-anim]'); if (!t) return;

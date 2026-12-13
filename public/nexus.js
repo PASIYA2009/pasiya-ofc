@@ -1,4 +1,4 @@
-/* PASIYA NEXUS: aurora layers, spotlight, tilt, scroll progress + PER-PAGE settings (OFC / Bot / QR / AI each saved separately) */
+/* PASIYA NEXUS: aurora layers, spotlight, tilt, scroll progress + GLOBAL settings (one set, applied on every page and every open tab) */
 (function(){
   var D=document,H=D.documentElement;
   var reduceOS=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(hover:none)').matches;
@@ -8,7 +8,7 @@
     if(/^\/qr(\/|$)/.test(p))return'qr';if(/^\/ai(\/|$)/.test(p))return'ai';if(/^\/bot(\/|$)/.test(p))return'bot';
     if(/^\/api(\/|$)/.test(p))return'api';if(/^\/pastpapers(\/|$)/.test(p))return'papers';return'ofc';
   }
-  var ROLE=role(),KEY='nexus_cfg_'+ROLE;
+  var ROLE=role(),KEY='nexus_cfg';
   var NAMES={ofc:'OFC',bot:'WA Bot',qr:'QR',ai:'AI',api:'API',papers:'Past Papers'};
   var DEF={skin:true,motion:!reduceOS,bg:'both',spot:true,tilt:true,snow:true};
   var cfg=load();
@@ -25,6 +25,7 @@
     [].forEach.call(D.querySelectorAll('link[rel=stylesheet]'),function(l){
       var h=l.getAttribute('href')||'';if(/\/nexus(-app)?\.css/.test(h))l.disabled=!cfg.skin;
     });
+    try{D.dispatchEvent(new CustomEvent('ps:anim'))}catch(e){}
     var set=D.querySelector('.nx-set');if(!set)return;
     [].forEach.call(set.querySelectorAll('[data-k]'),function(el){
       var k=el.dataset.k;
@@ -34,6 +35,7 @@
     set.classList.toggle('nx-dim',!cfg.skin);
   }
   apply();
+  addEventListener('storage',function(e){if(!e.key||e.key===KEY){cfg=load();apply()}});
 
   function build(){
     if(D.querySelector('.nx-bg'))return;
@@ -74,7 +76,7 @@
     var anchor=pop.querySelector('.ps-settings-music');if(!anchor)return false;
     var box=D.createElement('div');box.className='nx-set';
     box.innerHTML='<div class="nx-head"><b>Page look</b><span>'+(NAMES[ROLE]||ROLE)+' only</span></div>'+
-      sw('skin','Nexus skin','Glass cards and glow on this page')+
+      sw('skin','Nexus skin','Glass cards and glow on every page')+
       sw('motion','Animations','Turn all motion off to save battery')+
       sw('spot','Cursor glow','Light that follows the mouse')+
       sw('tilt','3D card tilt','Cards lean toward the pointer')+
