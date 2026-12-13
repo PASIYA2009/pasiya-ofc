@@ -2,9 +2,8 @@
 // POST /api/qr-upload  (multipart: file)  ->  { url: "https://files.catbox.moe/xxxx.png" }
 // Browser eken catbox ekata directly upload karanna bari nisa (CORS), meka passe catbox ekata yawanawa.
 
-export const config = { runtime: "edge" };
 
-const MAX_BYTES = 3.5 * 1024 * 1024; // Vercel request body limit (~4MB) ekata yatathin
+const MAX_BYTES = 10 * 1024 * 1024; // catbox accepts bigger files; Workers allow up to 100 MB bodies
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -32,7 +31,7 @@ export default async function handler(request) {
   }
   const file = form.get("file");
   if (!file || typeof file === "string") return json({ error: "No file" }, 400);
-  if (file.size > MAX_BYTES) return json({ error: "File is too big (max 3.5 MB)" }, 413);
+  if (file.size > MAX_BYTES) return json({ error: "File is too big (max 10 MB)" }, 413);
 
   const fd = new FormData();
   fd.append("reqtype", "fileupload");

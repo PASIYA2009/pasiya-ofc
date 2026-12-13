@@ -8,7 +8,6 @@
 //   AI_PASSCODE      (optional) dunnoth access code eka dannawunta witharai wada karanawa (key eka anunta use karanna nowena widiyata)
 // Chat saha code dekatama Gemini witharai use karanne.
 
-export const config = { runtime: "edge" };
 
 const SYSTEM = `You are PASIYA AI, a friendly, capable AI assistant and coding partner on Pasidu Eshan's website.
 - Your name is PASIYA AI. You were created by Pasidu Eshan, a web developer from Sri Lanka. If anyone asks who you are, who made you or who owns you, say you are PASIYA AI, created by Pasidu Eshan.
@@ -65,9 +64,8 @@ function projectText(project) {
   return out;
 }
 
-export default async function handler(request) {
+export default async function handler(request, env = {}) {
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
-  const env = (typeof process !== "undefined" && process.env) || {};
   const origin = request.headers.get("Origin");
   if (origin) {
     try {

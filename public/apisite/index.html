@@ -209,7 +209,7 @@ body{background:transparent!important}body::before{display:none}
 .card,.panel{background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:rgba(var(--a-rgb),.16)}
 .card:hover{border-color:rgba(var(--a-rgb),.38)}
 </style>
-<link rel="stylesheet" href="/_pasiya/palette.css"><link rel="stylesheet" href="/_pasiya/shell.css?v=20261127g"><script>try{var d=document.documentElement,L=localStorage,a=L.getItem("pasiya_accent")||L.getItem("pasiya_def_accent");d.dataset.accent=a||"blue";if(!a){var s=document.createElement("style");s.textContent="html.ps-wait body{opacity:0!important}";document.head.appendChild(s);d.classList.add("ps-wait");var f=function(){d.classList.remove("ps-wait")},c=window.AbortController?new AbortController():null,t=setTimeout(function(){f();c&&c.abort()},1500);fetch("/api/theme",{cache:"no-store",signal:c&&c.signal}).then(function(r){return r.json()}).then(function(j){if(j&&j.accent){d.dataset.accent=j.accent;try{L.setItem("pasiya_def_accent",j.accent)}catch(e){}}}).catch(function(){}).then(function(){clearTimeout(t);f()})}}catch(e){}</script><script>window.PS_ROLE="api"</script><script src="/_pasiya/shell.js?v=20261127g" defer></script><link rel="stylesheet" href="/apisite/fx.css"><link rel="stylesheet" href="/apisite/hero.css"><script src="/apisite/fx.js" defer></script></head>
+<link rel="stylesheet" href="/_pasiya/palette.css"><link rel="stylesheet" href="/_pasiya/shell.css?v=20261127g"><script>try{var d=document.documentElement,L=localStorage,a=L.getItem("pasiya_accent")||L.getItem("pasiya_def_accent");d.dataset.accent=a||"teal";if(!a){var s=document.createElement("style");s.textContent="html.ps-wait body{opacity:0!important}";document.head.appendChild(s);d.classList.add("ps-wait");var f=function(){d.classList.remove("ps-wait")},c=window.AbortController?new AbortController():null,t=setTimeout(function(){f();c&&c.abort()},1500);fetch("/api/theme",{cache:"no-store",signal:c&&c.signal}).then(function(r){return r.json()}).then(function(j){if(j&&j.accent){d.dataset.accent=j.accent;try{L.setItem("pasiya_def_accent",j.accent)}catch(e){}}}).catch(function(){}).then(function(){clearTimeout(t);f()})}}catch(e){}</script><script>window.PS_ROLE="api"</script><script src="/_pasiya/shell.js?v=20261127g" defer></script><link rel="stylesheet" href="/apisite/fx.css"><link rel="stylesheet" href="/apisite/hero.css"><script src="/apisite/fx.js" defer></script></head>
 <body>
 <div hidden id="legacyStubs" aria-hidden="true">
   <button id="themeBtn"></button><a id="regTop"></a><a id="loginTop"></a><button id="userBtn"></button><button id="menuBtn"></button><button id="menuClose"></button><div id="drawerBack"></div><div id="sideMenu"></div>
@@ -479,8 +479,8 @@ function renderStatus(s) {
     [s.edge.colo || '–', [s.edge.network, s.edge.protocol].filter(Boolean).join(' · ')], [s.database.note, s.database.name],
     [fmtNum(s.endpoints), `${s.categories} categories`], [fmtNum(s.requests24h), `${fmtNum(s.errors24h)} errors`],
     [fmtNum(s.avgResponseMs) + ' ms', 'Last 24 hours'], [s.successRate + '%', 'API calls, last 24h'], [s.users == null ? '–' : fmtNum(s.users), 'Registered accounts'],
-    s.server && s.server.ramUsedMb != null ? [`${s.server.ramUsedMb} MB`, `of ${s.server.ramTotalMb} MB · ${s.server.ramPct}% used`] : ['Serverless', 'Memory auto-managed by Cloudflare'],
-    s.server && s.server.cpuPct != null ? [`${s.server.cpuPct}%`, `${s.server.cpuCores} cores · load ${s.server.load1}`] : ['Auto-scaled', 'Cloudflare edge · no fixed CPU']
+    s.server && s.server.ramUsedMb != null ? [`${s.server.ramUsedMb} MB`, `of ${s.server.ramTotalMb} MB · ${s.server.ramPct}% used${s.server.estimated ? ' (est.)' : ''}`] : ['Serverless', 'Memory auto-managed by Cloudflare'],
+    s.server && s.server.cpuPct != null ? [`${s.server.cpuPct}%`, `edge isolate · ${s.server.load1} req/s`] : ['Auto-scaled', 'Cloudflare edge · no fixed CPU']
   ] : CARDS.map(() => ['loading', '']);
   $('#statusGrid').innerHTML = CARDS.map((c, i) => `<div class="card"><div class="k">${c[0]}</div><span class="ic ${c[2]}"><svg viewBox="0 0 24 24">${IC[c[1]]}</svg></span><div class="v ${s ? '' : 'sk'}"${i > 10 ? ` id="ld${i}v"` : ''}>${esc(vals[i][0])}</div>${vals[i][2] || ''}<div class="s"${i > 10 ? ` id="ld${i}s"` : ''}>${esc(vals[i][1])}</div></div>`).join('');
   $('#livePulse').className = 'pulse' + (s && s.status !== 'Online' ? ' warn' : '');
@@ -495,8 +495,8 @@ async function loadLive() {
     const d = await (await fetch('/api/load?_=' + Date.now(), { cache: 'no-store' })).json(), v = d.server;
     if (!v || v.ramUsedMb == null || v.cpuPct == null) return;
     const set = (id, t) => { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; };
-    set('ld11v', `${v.ramUsedMb} MB`); set('ld11s', `of ${v.ramTotalMb} MB · ${v.ramPct}% used`);
-    set('ld12v', `${v.cpuPct}%`); set('ld12s', `${v.cpuCores} cores · load ${v.load1}`);
+    set('ld11v', `${v.ramUsedMb} MB`); set('ld11s', `of ${v.ramTotalMb} MB · ${v.ramPct}% used${v.estimated ? ' (est.)' : ''}`);
+    set('ld12v', `${v.cpuPct}%`); set('ld12s', `edge isolate · ${v.load1} req/s`);
     lastStatus.server = v;
   } catch { /* next tick retries */ } finally { loadBusy = false; }
 }
@@ -795,11 +795,11 @@ $('#hcRun').onclick = async () => {
 };
 
 // ---- admin: default theme colour (what new visitors see first) ----
-const TH = { list: [['blue', '#3b9cf5'], ['purple', '#a371f7'], ['green', '#14c78a'], ['amber', '#f5a524'], ['red', '#f04b5b'], ['pink', '#ec4899'], ['cyan', '#22d3ee'], ['lime', '#84cc16']], cur: 'blue' };
+const TH = { list: [['teal', '#12a5c7'], ['blue', '#3b9cf5'], ['purple', '#a371f7'], ['green', '#14c78a'], ['amber', '#f5a524'], ['red', '#f04b5b'], ['pink', '#ec4899'], ['cyan', '#22d3ee'], ['lime', '#84cc16']], cur: 'teal' };
 function renderThemeDots() {
   $('#themeDots').innerHTML = TH.list.map(([id, c]) => `<button type="button" class="ps-dot${id === TH.cur ? ' on' : ''}" data-tdef="${id}" style="--c:${c};width:34px;height:34px" aria-label="${id}" title="${id}"></button>`).join('');
 }
-async function loadAdminTheme() { try { TH.cur = (await (await fetch('/api/theme', { cache: 'no-store' })).json()).accent || 'blue'; } catch {} renderThemeDots(); }
+async function loadAdminTheme() { try { TH.cur = (await (await fetch('/api/theme', { cache: 'no-store' })).json()).accent || 'teal'; } catch {} renderThemeDots(); }
 $('#themeDots').onclick = async (e) => {
   const id = e.target.dataset?.tdef; if (!id) return;
   try { await authed('/api/admin/theme', { method: 'POST', body: JSON.stringify({ accent: id }) }); TH.cur = id; renderThemeDots(); $('#themeMsg').textContent = `Default theme: ${id}. New visitors will see it first.`; window.PS?.applyDefaultAccent?.(id); } catch (err) { $('#themeMsg').textContent = err.message; }

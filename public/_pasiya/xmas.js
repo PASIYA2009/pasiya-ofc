@@ -86,13 +86,8 @@
       w.innerHTML = (el.innerHTML.trim() ? '' : '<div class="ps-sec">ADMIN</div>') + rowHtml();
       el.appendChild(w);
     });
-    // 2) always-visible round button for the admin only (bottom-left), so the switch is never hidden
-    if (!fab) {
-      fab = D.createElement('button'); fab.type = 'button'; fab.id = 'psXmFab'; fab.className = 'ps-xm-row ps-xm-fab';
-      fab.setAttribute('role', 'switch'); fab.setAttribute('aria-label', 'Christmas snow on/off'); fab.title = 'Christmas snow on/off (admin)';
-      fab.setAttribute('aria-checked', on ? 'true' : 'false'); fab.innerHTML = '\u2744\uFE0F';
-      D.body.appendChild(fab);
-    }
+    // (the round bottom-left snow button was removed: the switch lives in the left menu > ADMIN only)
+    if (fab) fab.remove();
   }
   D.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.ps-xm-row'); if (!b || b.disabled) return;

@@ -632,3 +632,16 @@ html .ps-ai-fab small{right:-5px;bottom:-4px;background:#fff;color:#0b1020;borde
 @keyframes psAiTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.78}}
 @media(max-width:650px){html .ps-ai-fab{width:52px;height:52px;border-radius:50%}html .ps-ai-fab-core .ps-ai-spark{width:27px;height:27px}}
 @media(prefers-reduced-motion:reduce){html .ps-ai-fab,html .ps-ai-fab::before,html .ps-ai-fab-orbit,html .ps-ai-spark path{animation:none!important}}
+
+/* animation settings (Settings panel) + "calm" mode = page animations OFF */
+.ps-anim-set{display:grid;gap:8px;margin:2px 0 4px}
+.ps-anim-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid rgba(var(--a-rgb),.25);background:rgba(255,255,255,.04);color:#eaf0ff;font:700 12px var(--ps-font,inherit);cursor:pointer;text-align:left}
+.ps-anim-row .ps-xm-sw{width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .2s}
+.ps-anim-row .ps-xm-sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.ps-anim-row[aria-checked="true"] .ps-xm-sw{background:var(--a)}.ps-anim-row[aria-checked="true"] .ps-xm-sw:after{transform:translateX(18px)}
+.ps-anim-speed small{display:block;color:var(--s-muted,#8b97b3);font-size:11px;margin:2px 2px 6px}
+.ps-anim-speed>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ps-anim-speed button{min-height:36px;border-radius:10px;border:1px solid rgba(var(--a-rgb),.25);background:rgba(255,255,255,.04);color:#eaf0ff;font:700 12px var(--ps-font,inherit);cursor:pointer;transition:color .3s,background .3s}
+.ps-anim-speed button.on{background:var(--a);border-color:transparent;color:var(--on-a,#fff)}
+html.ps-calm *,html.ps-calm *::before,html.ps-calm *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+html.ps-calm .ps-anim:not(.in){opacity:1!important}

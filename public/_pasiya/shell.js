@@ -56,6 +56,22 @@
   var PLAY_I = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', PAUSE_I = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   function logo(id) { return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--b)"/></linearGradient></defs><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="#0b1220" stroke="url(#' + id + ')" stroke-width="3"/><path d="M24 46V19h12a8.5 8.5 0 010 17H24" fill="none" stroke="url(#' + id + ')" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 
+  // ---------- animation settings (each visitor's own; saved in the browser and applied on EVERY page / open tab) ----------
+  var ANIM_DEF = { bg: '1', rise: '1', ui: '1', speed: '1' };
+  var anim = function (k) { var v = LS.get('pasiya_anim_' + k); return v == null || v === '' ? ANIM_DEF[k] : v; };
+  function applyAnim() {
+    H.classList.toggle('ps-calm', anim('ui') === '0');
+    $$('[data-ps-anim]').forEach(function (b) {
+      var k = b.dataset.psAnim, v = b.dataset.v;
+      b.setAttribute('aria-checked', v == null ? String(anim(k) === '1') : String(anim(k) === v));
+      if (v != null) b.classList.toggle('on', anim(k) === v);
+    });
+    D.dispatchEvent(new CustomEvent('ps:anim'));
+  }
+  function setAnim(k, v) { LS.set('pasiya_anim_' + k, v); applyAnim(); }
+  addEventListener('storage', function (e) { if (!e.key || e.key.indexOf('pasiya_anim_') === 0) applyAnim(); });
+  P.anim = anim; P.setAnim = setAnim;
+
   // ---------- theme accent (shared by every site) ----------
   var ACCENTS = [['teal', '#12a5c7', 'Teal'], ['red', '#f04b5b', 'Red'], ['blue', '#2f7df6', 'Blue'], ['purple', '#a371f7', 'Purple'], ['green', '#14c78a', 'Green'], ['amber', '#f5a524', 'Amber'], ['pink', '#ec4899', 'Pink'], ['cyan', '#22d3ee', 'Cyan'], ['lime', '#84cc16', 'Lime']];
   var ACC_IDS = ACCENTS.map(function (x) { return x[0]; });
@@ -375,8 +391,16 @@
     settingsPop.setAttribute('aria-hidden', 'true');
     settingsPop.innerHTML = '<div class="ps-settings-title">' + ico('settings') + '<b>Settings · ' + esc(SITE.n) + '</b><button type="button" class="ps-settings-close" aria-label="Close settings">×</button></div>' +
       ('<section class="ps-api-settings" id="psApiSettings"><div class="ps-api-balance"><small>YOUR COIN BALANCE</small><strong id="psApiCoins">—</strong></div><div class="ps-api-shortcuts">' + [['wallet', 'Coin wallet'], ['history', 'Coin history'], ['profile', 'API keys & profile']].map(function (x) { return ROLE === 'api' ? '<button type="button" data-go="' + x[0] + '">' + x[1] + '</button>' : '<a href="' + accountHash(x[0]) + '">' + x[1] + '</a>'; }).join('') + '</div><div class="ps-api-admin" id="psApiAdmin" hidden></div><div class="ps-api-history-head">Recent coin activity</div><div class="ps-api-history" id="psApiHistory">Sign in to view coin history.</div><div class="ps-api-keys-head">API keys</div><div class="ps-api-keys" id="psApiKeys">Sign in to view your API keys.</div></section><div class="ps-settings-divider"></div>') +
-      '<div class="ps-settings-page" data-ps-settings-page></div><div class="ps-settings-divider"></div><div class="ps-settings-music"><div><small>BACKGROUND MUSIC</small><b id="psSettingsTrack">PASIYA Music Player</b></div><div class="ps-settings-music-controls"><button type="button" data-ps-music="prev" aria-label="Previous song">‹</button><button type="button" data-ps-music="play" aria-label="Play or pause">▶</button><button type="button" data-ps-music="next" aria-label="Next song">›</button></div></div><div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('palette') + '<span>Theme colour</span></div><div data-ps-dots></div>';
+      '<div class="ps-settings-page" data-ps-settings-page></div><div class="ps-settings-divider"></div><div class="ps-settings-music"><div><small>BACKGROUND MUSIC</small><b id="psSettingsTrack">PASIYA Music Player</b></div><div class="ps-settings-music-controls"><button type="button" data-ps-music="prev" aria-label="Previous song">‹</button><button type="button" data-ps-music="play" aria-label="Play or pause">▶</button><button type="button" data-ps-music="next" aria-label="Next song">›</button></div></div><div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('settings') + '<span>Animations</span></div><div class="ps-anim-set">' +
+        [['bg', 'Background animation'], ['rise', 'Floating squares & bubbles'], ['ui', 'Page animations']].map(function (x) { return '<button type="button" class="ps-anim-row" role="switch" data-ps-anim="' + x[0] + '" aria-checked="true"><span>' + x[1] + '</span><i class="ps-xm-sw"></i></button>'; }).join('') +
+        '<div class="ps-anim-speed"><small>Background speed</small><div>' + [['0.5', 'Slow'], ['1', 'Normal'], ['1.8', 'Fast']].map(function (x) { return '<button type="button" data-ps-anim="speed" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div></div>' +
+        '<div class="ps-settings-divider"></div><div class="ps-settings-theme-label">' + ico('palette') + '<span>Theme colour</span></div><div data-ps-dots></div>';
     b.appendChild(settingsPop);
+    settingsPop.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-ps-anim]'); if (!t) return;
+      var k = t.dataset.psAnim; setAnim(k, t.dataset.v != null ? t.dataset.v : (anim(k) === '1' ? '0' : '1'));
+    });
+    applyAnim();
     var aiFab = D.createElement('a');
     aiFab.className = 'ps-ai-fab'; aiFab.href = '/ai';
     aiFab.setAttribute('aria-label', 'Open PASIYA AI'); aiFab.title = 'PASIYA AI';
@@ -720,7 +744,7 @@
     var c = D.createElement('canvas'); c.id = 'psbg'; c.setAttribute('aria-hidden', 'true'); D.body.insertBefore(c, D.body.firstChild);
     var x = c.getContext('2d'); if (!x) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var W = 0, Hh = 0, nodes = [], rise = [], last = 0, par = { x: 0, y: 0, tx: 0, ty: 0 };
+    var vt = 0, dirty = true, W = 0, Hh = 0, nodes = [], rise = [], last = 0, par = { x: 0, y: 0, tx: 0, ty: 0 };
     var cur = { a: [59, 156, 245], b: [106, 91, 230] }, tgt = { a: [59, 156, 245], b: [106, 91, 230] };
     function readColors() {
       var cs = getComputedStyle(H), pa = cs.getPropertyValue('--a-rgb').split(',').map(Number), pb = cs.getPropertyValue('--b-rgb').split(',').map(Number);
@@ -766,12 +790,14 @@
     var rgb = function (v, a) { return 'rgba(' + (v[0] | 0) + ',' + (v[1] | 0) + ',' + (v[2] | 0) + ',' + a + ')'; };
     var BL = [{ fx: .9, fy: 1.1, ph: 0, s: .62, w: 'a', al: .2 }, { fx: 1.2, fy: .8, ph: 2.1, s: .56, w: 'b', al: .19 }, { fx: .7, fy: 1.3, ph: 4.2, s: .5, w: 'm', al: .12 }];
     function draw(now, dt) {
+      var CF = { bg: anim('bg') === '1', rise: anim('rise') === '1', sp: parseFloat(anim('speed')) || 1 }; dt *= CF.sp; vt += dt * 16.7;
       for (var k = 0; k < 3; k++) { cur.a[k] += (tgt.a[k] - cur.a[k]) * .06; cur.b[k] += (tgt.b[k] - cur.b[k]) * .06; }
       par.x += (par.tx - par.x) * .05; par.y += (par.ty - par.y) * .05;
       var g = x.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, '#070a14'); g.addColorStop(.55, '#0a1020'); g.addColorStop(1, '#05070e');
       x.globalCompositeOperation = 'source-over'; x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+      if (!CF.bg) { if (CF.rise) drawRise(now, dt); return; }
       x.globalCompositeOperation = 'lighter';
-      var mix = [(cur.a[0] + cur.b[0]) / 2, (cur.a[1] + cur.b[1]) / 2, (cur.a[2] + cur.b[2]) / 2], t = now * .00009, m = Math.max(W, Hh);
+      var mix = [(cur.a[0] + cur.b[0]) / 2, (cur.a[1] + cur.b[1]) / 2, (cur.a[2] + cur.b[2]) / 2], t = vt * .00009, m = Math.max(W, Hh);
       for (var i = 0; i < BL.length; i++) {
         var b = BL[i], col = b.w === 'a' ? cur.a : b.w === 'b' ? cur.b : mix;
         var cx = W * (.5 + .42 * Math.sin(t * b.fx * 6 + b.ph)) + par.x * (18 + i * 10), cy = Hh * (.45 + .38 * Math.cos(t * b.fy * 5 + b.ph * 1.3)) + par.y * (18 + i * 10), r = m * b.s;
@@ -787,12 +813,13 @@
         if (d < link * link) { x.strokeStyle = rgb(cur.a, (1 - Math.sqrt(d) / link) * .17); x.beginPath(); x.moveTo(nodes[i2].x + par.x * 6 * nodes[i2].k, nodes[i2].y + par.y * 6 * nodes[i2].k); x.lineTo(nodes[j].x + par.x * 6 * nodes[j].k, nodes[j].y + par.y * 6 * nodes[j].k); x.stroke(); }
       }
       for (i2 = 0; i2 < n; i2++) { var q = nodes[i2]; x.fillStyle = rgb(q.k > .5 ? cur.a : cur.b, .35 + q.k * .35); x.beginPath(); x.arc(q.x + par.x * 6 * q.k, q.y + par.y * 6 * q.k, q.r, 0, 6.2832); x.fill(); }
-      drawRise(now, dt);
+      if (CF.rise) drawRise(now, dt);
       var v = x.createRadialGradient(W / 2, Hh * .45, Math.min(W, Hh) * .35, W / 2, Hh * .45, m * .85); v.addColorStop(0, 'rgba(3,5,12,0)'); v.addColorStop(1, 'rgba(3,5,12,.55)'); x.fillStyle = v; x.fillRect(0, 0, W, Hh);
     }
-    function frame(now) { requestAnimationFrame(frame); if (now - last < 36) return; var dt = Math.min(60, now - last) / 16.7; last = now; draw(now, dt); }
+    function frame(now) { requestAnimationFrame(frame); if (now - last < 36) return; if (anim('bg') !== '1' && anim('rise') !== '1' && !dirty) return; dirty = false; var dt = Math.min(60, now - last) / 16.7; last = now; draw(now, dt); }
     readColors(); cur.a = tgt.a.slice(); cur.b = tgt.b.slice(); resize();
     addEventListener('resize', resize);
+    D.addEventListener('ps:anim', function () { dirty = true; if (reduce) draw(performance.now(), 0); });
     D.addEventListener('ps:accent', function () { readColors(); if (reduce) { for (var k = 0; k < 3; k++) { cur.a[k] = tgt.a[k]; cur.b[k] = tgt.b[k]; } draw(performance.now(), 0); } });
     if (!reduce) {
       addEventListener('pointermove', function (e) { par.tx = e.clientX / W - .5; par.ty = e.clientY / Hh - .5; }, { passive: true });
@@ -848,7 +875,7 @@
     // one pro font on every site: Plus Jakarta Sans (headings + body) with Inter as the fallback
     if (!$('link[href*="Plus+Jakarta+Sans"]')) { var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap'; D.head.appendChild(l); }
     if (!window.__psReveal && ROLE !== 'ofc') { var rv = D.createElement('script'); rv.src = '/_pasiya/reveal.js'; rv.defer = true; D.head.appendChild(rv); }
-    syncOn(); updateFavicon(); bootBg(); buildChrome(); renderAll(); tick(); setInterval(tick, 1000); bootMusic(); renderFooter();
+    syncOn(); applyAnim(); updateFavicon(); bootBg(); buildChrome(); renderAll(); tick(); setInterval(tick, 1000); bootMusic(); renderFooter();
     fetch('/api/config').then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (c) { P.cfg = c || {}; renderAll(); });
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
