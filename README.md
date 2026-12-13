@@ -136,3 +136,7 @@ Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 - **Login / Register were turning white:** an old "light" value (`pasiya_theme`) saved in the browser by the removed theme button was applied to these pages. They are now always dark, clear that old value, use `color-scheme: dark` and have a coloured fallback background if the animated one cannot load.
 - **Comments API (for the OFC site):** `GET /api/comments`, `POST /api/comments` (signed-in users, 250 chars, 1 per 15 s), `POST /api/comments/delete` (**admin only**). Stored in Firestore `comments` (server-side access only, `firestore.rules` unchanged). New file `system/comments.js`, `db.js` got `listOrdered` + `del`.
 - Tests: `node test/comments.mjs` (offline, mocked Firebase).
+
+## Vercel (also supported)
+Import the repo in Vercel: Framework = Other, no build command, Output Directory = `public` (already in vercel.json). Add the same variables in Vercel > Settings > Environment Variables
+(FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
