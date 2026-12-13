@@ -1,0 +1,27 @@
+/* PASIYA FX (light): only opacity/transform animations, so scrolling stays smooth. */
+
+/* scroll reveal: panels fade up once when they scroll into view */
+.fx-reveal{opacity:0;transform:translate3d(0,22px,0);transition:opacity .55s ease-out,transform .55s ease-out;transition-delay:var(--fx-d,0ms);will-change:opacity,transform}
+.fx-reveal.fx-in{opacity:1;transform:none}
+
+/* small hover lift (desktop only, transform only) */
+@media (hover:hover){
+  .api-grid>*,.stats>*{transition:transform .25s ease,border-color .25s}
+  .api-grid>*:hover,.stats>*:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--primary,#3b9cf5) 55%,var(--line,#1b2742))}
+}
+.btn:active{transform:scale(.97)}
+
+/* login / register card entrance */
+.auth-card,.card,main>form{animation:fxPop .5s ease-out both}
+@keyframes fxPop{from{opacity:0;transform:translate3d(0,14px,0)}}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-reveal{opacity:1;transform:none;transition:none}
+  .auth-card,.card,main>form{animation:none}
+}
+
+/* ---- v6: API list loads fast ---- */
+.api-card{content-visibility:auto;contain-intrinsic-size:auto 190px}
+.api-card.sk{min-height:172px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(100deg,color-mix(in srgb,var(--surface) 96%,transparent) 30%,color-mix(in srgb,var(--primary,#3b9cf5) 9%,var(--surface)) 50%,color-mix(in srgb,var(--surface) 96%,transparent) 70%);background-size:220% 100%;animation:fxSk 1.3s linear infinite}
+@keyframes fxSk{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.api-card.sk{animation:none}}

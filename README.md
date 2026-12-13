@@ -1,7 +1,7 @@
 # PASIYA OFC (Vercel)
 
 yourdomain.com             -> portfolio
-yourdomain.com/api         -> PASIYA API   (own theme + shared login)
+yourdomain.com/api         -> PASIYA API dashboard + login/register (now INSIDE this project: public/apisite). Only the /api/* data endpoints are still proxied to the Cloudflare Worker (api/pasiya-proxy.js)
 yourdomain.com/pastpapers  -> redirects to https://pastpaper-pro.vercel.app (direct, no proxy)
 yourdomain.com/bot         -> WhatsApp Bot (pair web, site eka athule hadapu page eka: public/bot)
 yourdomain.com/qr          -> QR Editor (site eka athule hadapu page eka: public/qr, uploads -> catbox.moe via api/qr-upload.js)

@@ -25,6 +25,18 @@
       "destination": "/music-admin/index.html"
     },
     {
+      "source": "/api",
+      "destination": "/apisite/index.html"
+    },
+    {
+      "source": "/api/login",
+      "destination": "/apisite/login.html"
+    },
+    {
+      "source": "/api/register",
+      "destination": "/apisite/register.html"
+    },
+    {
       "source": "/:path*",
       "destination": "/api/pasiya-proxy?__p=/:path*"
     }

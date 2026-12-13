@@ -600,3 +600,35 @@ html{background:#070a14} /* no white flash while a page opens (login etc.) */
 .ps-footer .ps-info>*{padding:0!important}
 .ps-footer{display:block!important;overflow:visible!important;height:auto!important}
 .ps-footer>*{position:relative;transform:none}
+
+/* ===== PASIYA v5 visual update (shared on every site) ===== */
+/* Buttons: only the LETTERS follow the theme (white on dark accents, near-black on light ones, set by shell.js -> --on-a). Colour change fades smoothly. */
+.ps-btn.main,.btn.primary,.btn.main,.btn.sm,.pl-ctl button.pl-main,.ps-signin,.tab.active,.mode.active,.seg button.active,#send,#commentBtn,button[type=submit],.ps-admin-btn.fill{color:var(--on-a,#fff)!important;-webkit-text-fill-color:var(--on-a,#fff);transition:color .35s ease,background .35s ease,transform .24s,box-shadow .24s,filter .24s!important}
+.ps-btn.main *,.btn.primary *,.btn.main *,.btn.sm *,.pl-ctl button.pl-main *,.ps-signin *,.tab.active *,.mode.active *,.seg button.active *,#send *,#commentBtn *,button[type=submit] *{color:inherit!important;-webkit-text-fill-color:inherit;fill:currentColor}
+.ps-btn.main,.btn.main,.btn.primary,#send,#commentBtn{font-weight:800}
+/* every other (secondary) button keeps white letters on the dark glass */
+.ps-btn:not(.main):not(.out):not(.danger),.btn:not(.primary):not(.main):not(.sm){color:#fff}
+
+/* PASIYA AI shortcut: glowing gradient orb with a rotating ring and sparkle icon */
+html .ps-ai-fab{width:60px;height:60px;border-radius:50%;border:0;color:var(--on-a,#fff);
+  background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),rgba(255,255,255,0) 42%),linear-gradient(145deg,var(--a),var(--b));
+  box-shadow:0 10px 28px rgba(var(--a-rgb),.45),0 0 0 1px rgba(255,255,255,.18) inset,0 0 34px rgba(var(--a-rgb),.35);
+  animation:psAiBob 4.2s ease-in-out infinite;overflow:visible}
+html .ps-ai-fab:hover,html .ps-ai-fab.on{transform:translateY(-4px) scale(1.06);border:0;box-shadow:0 14px 34px rgba(var(--a-rgb),.55),0 0 0 1px rgba(255,255,255,.28) inset,0 0 46px rgba(var(--a-rgb),.55)}
+html .ps-ai-fab::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(var(--a-rgb),.7);pointer-events:none;animation:psAiPulse 2.6s ease-out infinite}
+html .ps-ai-fab-core{width:100%;height:100%;border-radius:50%;background:none;color:inherit;display:grid;place-items:center}
+html .ps-ai-fab-core .ps-ai-spark{width:32px;height:32px;fill:currentColor;filter:drop-shadow(0 2px 6px rgba(0,0,0,.28))}
+html .ps-ai-spark .s1{transform-origin:14px 13.7px;animation:psAiTwinkle 3s ease-in-out infinite}
+html .ps-ai-spark .s2{transform-origin:25.5px 8px;animation:psAiTwinkle 3s ease-in-out .8s infinite}
+html .ps-ai-spark .s3{transform-origin:24.5px 23px;animation:psAiTwinkle 3s ease-in-out 1.6s infinite}
+html .ps-ai-fab-orbit{position:absolute;inset:-6px;border:0;border-radius:50%;padding:2px;box-sizing:border-box;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(var(--a-rgb),0) 0 55%,rgba(var(--a-rgb),.95) 85%,#fff 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:psAiSpin 3.2s linear infinite}
+html .ps-ai-fab small{right:-5px;bottom:-4px;background:#fff;color:#0b1020;border:2px solid rgba(var(--a-rgb),.9);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+@keyframes psAiSpin{to{transform:rotate(360deg)}}
+@keyframes psAiPulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.6);opacity:0}}
+@keyframes psAiBob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes psAiTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.78}}
+@media(max-width:650px){html .ps-ai-fab{width:52px;height:52px;border-radius:50%}html .ps-ai-fab-core .ps-ai-spark{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){html .ps-ai-fab,html .ps-ai-fab::before,html .ps-ai-fab-orbit,html .ps-ai-spark path{animation:none!important}}

@@ -67,6 +67,26 @@
     if (H.dataset.accent !== a) { H.dataset.accent = a; renderDots(); D.dispatchEvent(new CustomEvent('ps:accent', { detail: a })); }
   }
   function loadDefaultAccent() { fetch('/api/theme', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.accent) applyDefaultAccent(d.accent); }).catch(function () {}); }
+  // button text colour follows the accent automatically: white on dark accents, near-black on light ones (--on-a / --on-primary)
+  function syncOn() {
+    try {
+      var v = (getComputedStyle(H).getPropertyValue('--a') || '').trim(), m = /^#([0-9a-f]{6})$/i.exec(v), r, g, b;
+      if (m) { r = parseInt(m[1].slice(0, 2), 16); g = parseInt(m[1].slice(2, 4), 16); b = parseInt(m[1].slice(4), 16); }
+      else { var p = (getComputedStyle(H).getPropertyValue('--a-rgb') || '').split(',').map(Number); if (p.length !== 3 || p.some(isNaN)) return; r = p[0]; g = p[1]; b = p[2]; }
+      var lin = function (c) { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+      var L = .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b), on = L > .38 ? '#06121a' : '#ffffff';
+      H.style.setProperty('--on-a', on); H.style.setProperty('--on-primary', on);
+    } catch (e) {}
+  }
+  D.addEventListener('ps:accent', syncOn);
+  // a setting changed on ANY page / tab is applied on every other open page straight away
+  function adoptStoredAccent() {
+    var a = LS.get('pasiya_accent') || LS.get('pasiya_def_accent');
+    if (a && ACC_IDS.indexOf(a) >= 0 && H.dataset.accent !== a) { H.dataset.accent = a; renderDots(); D.dispatchEvent(new CustomEvent('ps:accent', { detail: a })); }
+  }
+  addEventListener('storage', function (e) { if (!e.key || e.key === 'pasiya_accent' || e.key === 'pasiya_def_accent') adoptStoredAccent(); });
+  addEventListener('pageshow', adoptStoredAccent);
+  D.addEventListener('visibilitychange', function () { if (!D.hidden) adoptStoredAccent(); });
   function setAccent(a) {
     H.dataset.accent = a; LS.set('pasiya_accent', a);
     $$('.ps-dot').forEach(function (b) { b.classList.toggle('on', b.dataset.a === a); });
@@ -360,7 +380,7 @@
     var aiFab = D.createElement('a');
     aiFab.className = 'ps-ai-fab'; aiFab.href = '/ai';
     aiFab.setAttribute('aria-label', 'Open PASIYA AI'); aiFab.title = 'PASIYA AI';
-    aiFab.innerHTML = '<span class="ps-ai-fab-orbit"></span><span class="ps-ai-fab-core">' + ico('bot') + '</span><small>AI</small>';
+    aiFab.innerHTML = '<span class="ps-ai-fab-orbit"></span><span class="ps-ai-fab-core"><svg class="ps-ai-spark" viewBox="0 0 32 32" aria-hidden="true"><path class="s1" d="M14 3.5l2.6 7.6 7.6 2.6-7.6 2.6L14 23.9l-2.6-7.6L3.8 13.7l7.6-2.6z"/><path class="s2" d="M25.5 4l1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1z"/><path class="s3" d="M24.5 19.5l.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9z"/></svg></span><small>AI</small>';
     b.appendChild(aiFab);
     var aiDismiss = D.createElement('button');
     aiDismiss.type = 'button'; aiDismiss.className = 'ps-ai-dismiss'; aiDismiss.setAttribute('aria-label', 'Hide AI shortcut'); aiDismiss.textContent = '×';
@@ -407,14 +427,8 @@
     }
     function refreshApiSettings() {
       var coinNode = $('#psApiCoins'), historyNode = $('#psApiHistory'), keysNode = $('#psApiKeys'), admNode = $('#psApiAdmin');
-      // "Admin Panel" button: ONLY for the admin account (server decides: ADMIN_EMAIL + verified e-mail)
-      if (admNode) {
-        if (P.user && isAdmin()) {
-          admNode.hidden = false;
-          admNode.innerHTML = (ROLE === 'api' ? '<button type="button" class="ps-admin-btn" data-go="admin">' : '<a class="ps-admin-btn" href="' + accountHash('admin') + '">') +
-            ico('shield') + '<span>Admin Panel</span><em class="ps-tag adm">ADMIN</em>' + (ROLE === 'api' ? '</button>' : '</a>');
-        } else { admNode.hidden = true; admNode.innerHTML = ''; }
-      }
+      // the Admin Panel button was removed from Settings (the admin link stays in the left menu)
+      if (admNode) { admNode.hidden = true; admNode.innerHTML = ''; }
       if (!P.user) { // signed out: a real, working Sign in button (it comes back to this page after login)
         var ready = !!P.authReady;
         if (coinNode) coinNode.innerHTML = ready ? '<a class="ps-signin" data-ps-login="login" href="' + loginUrl('login') + '">Sign in</a>' : '…';
@@ -706,7 +720,7 @@
     var c = D.createElement('canvas'); c.id = 'psbg'; c.setAttribute('aria-hidden', 'true'); D.body.insertBefore(c, D.body.firstChild);
     var x = c.getContext('2d'); if (!x) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var W = 0, Hh = 0, nodes = [], last = 0, par = { x: 0, y: 0, tx: 0, ty: 0 };
+    var W = 0, Hh = 0, nodes = [], rise = [], last = 0, par = { x: 0, y: 0, tx: 0, ty: 0 };
     var cur = { a: [59, 156, 245], b: [106, 91, 230] }, tgt = { a: [59, 156, 245], b: [106, 91, 230] };
     function readColors() {
       var cs = getComputedStyle(H), pa = cs.getPropertyValue('--a-rgb').split(',').map(Number), pb = cs.getPropertyValue('--b-rgb').split(',').map(Number);
@@ -718,8 +732,36 @@
       var dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; Hh = innerHeight;
       c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
       var n = Math.round(Math.min(64, Math.max(20, W * Hh / 24000))); nodes = [];
+      var rc = Math.round(Math.min(40, Math.max(14, W * Hh / 38000))); rise = [];
+      for (var ri = 0; ri < rc; ri++) rise.push(newRise(true));
       for (var i = 0; i < n; i++) nodes.push({ x: Math.random() * W, y: Math.random() * Hh, vx: (Math.random() - .5) * .24, vy: (Math.random() - .5) * .24, r: Math.random() * 1.3 + .6, k: Math.random() });
       draw(performance.now(), 1);
+    }
+    // squares + bubbles that drift upwards (colours follow the chosen accent)
+    function newRise(anywhere) {
+      var sq = Math.random() < .55, sz = sq ? 10 + Math.random() * 30 : 8 + Math.random() * 26;
+      return { sq: sq, s: sz, x: Math.random() * W, y: anywhere ? Math.random() * (Hh + 80) : Hh + sz + Math.random() * 120, vy: .22 + Math.random() * .62, sw: 12 + Math.random() * 26, ph: Math.random() * 6.28, sp: .0004 + Math.random() * .0008, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .012, k: Math.random(), al: .24 + Math.random() * .26 };
+    }
+    function drawRise(now, dt) {
+      for (var i = 0; i < rise.length; i++) {
+        var p = rise[i];
+        if (!reduce) { p.y -= p.vy * dt; p.rot += p.vr * dt; }
+        if (p.y < -p.s - 20) { rise[i] = p = newRise(false); }
+        var px = p.x + Math.sin(now * p.sp + p.ph) * p.sw + par.x * 14 * p.k, py = p.y + par.y * 10 * p.k;
+        var edge = Math.min(1, Math.max(0, (Hh - py) / (Hh * .18)), Math.max(0, py / (Hh * .22) + .15)), a = p.al * edge;
+        if (a <= .004) continue;
+        var col = p.k > .5 ? cur.a : cur.b;
+        if (p.sq) {
+          x.save(); x.translate(px, py); x.rotate(p.rot);
+          var h = p.s / 2, rr = Math.max(2, p.s * .18);
+          x.beginPath(); x.moveTo(-h + rr, -h); x.lineTo(h - rr, -h); x.quadraticCurveTo(h, -h, h, -h + rr); x.lineTo(h, h - rr); x.quadraticCurveTo(h, h, h - rr, h); x.lineTo(-h + rr, h); x.quadraticCurveTo(-h, h, -h, h - rr); x.lineTo(-h, -h + rr); x.quadraticCurveTo(-h, -h, -h + rr, -h); x.closePath();
+          x.fillStyle = rgb(col, a * .55); x.fill(); x.lineWidth = 1.2; x.strokeStyle = rgb(col, a * 1.9); x.stroke(); x.restore();
+        } else {
+          var r = p.s / 2, g = x.createRadialGradient(px - r * .35, py - r * .4, r * .05, px, py, r);
+          g.addColorStop(0, rgb([255, 255, 255], a * 1.1)); g.addColorStop(.35, rgb(col, a * .9)); g.addColorStop(1, rgb(col, a * .18));
+          x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill(); x.lineWidth = 1; x.strokeStyle = rgb(col, a * 1.6); x.stroke();
+        }
+      }
     }
     var rgb = function (v, a) { return 'rgba(' + (v[0] | 0) + ',' + (v[1] | 0) + ',' + (v[2] | 0) + ',' + a + ')'; };
     var BL = [{ fx: .9, fy: 1.1, ph: 0, s: .62, w: 'a', al: .2 }, { fx: 1.2, fy: .8, ph: 2.1, s: .56, w: 'b', al: .19 }, { fx: .7, fy: 1.3, ph: 4.2, s: .5, w: 'm', al: .12 }];
@@ -745,6 +787,7 @@
         if (d < link * link) { x.strokeStyle = rgb(cur.a, (1 - Math.sqrt(d) / link) * .17); x.beginPath(); x.moveTo(nodes[i2].x + par.x * 6 * nodes[i2].k, nodes[i2].y + par.y * 6 * nodes[i2].k); x.lineTo(nodes[j].x + par.x * 6 * nodes[j].k, nodes[j].y + par.y * 6 * nodes[j].k); x.stroke(); }
       }
       for (i2 = 0; i2 < n; i2++) { var q = nodes[i2]; x.fillStyle = rgb(q.k > .5 ? cur.a : cur.b, .35 + q.k * .35); x.beginPath(); x.arc(q.x + par.x * 6 * q.k, q.y + par.y * 6 * q.k, q.r, 0, 6.2832); x.fill(); }
+      drawRise(now, dt);
       var v = x.createRadialGradient(W / 2, Hh * .45, Math.min(W, Hh) * .35, W / 2, Hh * .45, m * .85); v.addColorStop(0, 'rgba(3,5,12,0)'); v.addColorStop(1, 'rgba(3,5,12,.55)'); x.fillStyle = v; x.fillRect(0, 0, W, Hh);
     }
     function frame(now) { requestAnimationFrame(frame); if (now - last < 36) return; var dt = Math.min(60, now - last) / 16.7; last = now; draw(now, dt); }
@@ -805,7 +848,7 @@
     // one pro font on every site: Plus Jakarta Sans (headings + body) with Inter as the fallback
     if (!$('link[href*="Plus+Jakarta+Sans"]')) { var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap'; D.head.appendChild(l); }
     if (!window.__psReveal && ROLE !== 'ofc') { var rv = D.createElement('script'); rv.src = '/_pasiya/reveal.js'; rv.defer = true; D.head.appendChild(rv); }
-    updateFavicon(); bootBg(); buildChrome(); renderAll(); tick(); setInterval(tick, 1000); bootMusic(); renderFooter();
+    syncOn(); updateFavicon(); bootBg(); buildChrome(); renderAll(); tick(); setInterval(tick, 1000); bootMusic(); renderFooter();
     fetch('/api/config').then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (c) { P.cfg = c || {}; renderAll(); });
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
