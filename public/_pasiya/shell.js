@@ -746,6 +746,9 @@
   // ====================================================================================
   function bootBg() {
     if (D.getElementById('psbg')) return;
+    // phones / tablets: a full-screen animated canvas + blurred CSS blobs + snow canvas at the same time ran out of GPU memory (black screen) and made scrolling lag.
+    // On touch devices we keep the static CSS background (nexus.css .nx-bg) and skip this canvas.
+    try { if (matchMedia('(hover: none)').matches || matchMedia('(pointer: coarse)').matches || innerWidth < 820) return; } catch (e) {}
     var c = D.createElement('canvas'); c.id = 'psbg'; c.setAttribute('aria-hidden', 'true'); D.body.insertBefore(c, D.body.firstChild);
     var x = c.getContext('2d'); if (!x) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -885,7 +888,7 @@
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
   }
-  try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=1'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
+  try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=2'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
   P.setAccent = setAccent; P.applyDefaultAccent = applyDefaultAccent; P.render = renderAll; P.openMenu = openMenu;
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();

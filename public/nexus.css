@@ -107,3 +107,25 @@ body{background:transparent!important}
 
 @media (hover:none){.nx-spot{display:none}}
 @media (prefers-reduced-motion:reduce){.nx-blob,.nx-grid,.nx-beam,.nx-dot,.profile .photo-wrap,.profile .profile-photo,.skill,.badge,.link-card::after,.status-pill::after,#nxCenter::before{animation:none!important}}
+
+
+/* ---------- PHONE / TOUCH LITE MODE (fixes lag + black screen on the API page) ----------
+   Big blurred blobs (filter:blur(100px) + mix-blend-mode), animated masked grid, 26 blurred dots, 18 backdrop-filters and
+   30+ infinite animations were all on screen at once. Phones ran out of GPU memory: the page went black and scrolling lagged.
+   Here everything heavy is switched off on touch screens / small screens; the static teal glow + grid stay, so the look is the same. */
+@media (hover:none), (pointer:coarse), (max-width:820px){
+  .nx-blob,.nx-dot,.nx-beam{display:none!important}
+  .nx-grid{animation:none!important}
+  .nx-spot{display:none!important}
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .skill,.badge,.status-pill::after,#nxCenter::before,.link-card::after,.profile .photo-wrap,.profile .profile-photo{animation:none!important}
+  .psb{background:linear-gradient(180deg,rgba(var(--a-rgb),.22),rgba(var(--a-rgb),.05) 90%),rgb(7,12,15)!important}
+  .topbar{background:var(--bg,#070b14)!important}
+  .ps-mobile-dock{background:rgb(11,17,20)!important}
+  /* API page hero + skeleton: static on phones */
+  .hero-fx *{animation:none!important}
+  .hero-fx .hx-ring{opacity:.18!important}
+  .hero-fx .hx-pkt{filter:none!important}
+  .api-card.sk{animation:none!important}
+  .link-card,.skill,.about-card,.comment-box,.comment,.ps-terminal{transform-style:flat!important}
+}

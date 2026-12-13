@@ -31,9 +31,10 @@
 
   /* ---------- snow ---------- */
   function size() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    var phone = false; try { phone = matchMedia('(hover: none)').matches || innerWidth < 820; } catch (e) {}
+    DPR = phone ? 1 : Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     canvas.width = W * DPR; canvas.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    var n = Math.round(Math.min(130, Math.max(45, W * H / 13000)));
+    var n = phone ? 28 : Math.round(Math.min(130, Math.max(45, W * H / 13000)));
     while (flakes.length < n) flakes.push(make(true));
     flakes.length = n;
   }
