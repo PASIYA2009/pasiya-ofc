@@ -57,7 +57,7 @@
   function logo(id) { return '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a)"/><stop offset="1" style="stop-color:var(--b)"/></linearGradient></defs><path d="M32 3l25 14.5v29L32 61 7 46.5v-29z" fill="#0b1220" stroke="url(#' + id + ')" stroke-width="3"/><path d="M24 46V19h12a8.5 8.5 0 010 17H24" fill="none" stroke="url(#' + id + ')" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
 
   // ---------- theme accent (shared by every site) ----------
-  var ACCENTS = [['red', '#f04b5b', 'Red'], ['blue', '#2f7df6', 'Blue'], ['purple', '#a371f7', 'Purple'], ['green', '#14c78a', 'Green'], ['amber', '#f5a524', 'Amber'], ['pink', '#ec4899', 'Pink'], ['cyan', '#22d3ee', 'Cyan'], ['lime', '#84cc16', 'Lime']];
+  var ACCENTS = [['teal', '#12a5c7', 'Teal'], ['red', '#f04b5b', 'Red'], ['blue', '#2f7df6', 'Blue'], ['purple', '#a371f7', 'Purple'], ['green', '#14c78a', 'Green'], ['amber', '#f5a524', 'Amber'], ['pink', '#ec4899', 'Pink'], ['cyan', '#22d3ee', 'Cyan'], ['lime', '#84cc16', 'Lime']];
   var ACC_IDS = ACCENTS.map(function (x) { return x[0]; });
   // admin default colour (Admin Panel > Default theme): used ONLY while the visitor has not picked a colour themselves
   function applyDefaultAccent(a) {
@@ -73,7 +73,7 @@
     D.dispatchEvent(new CustomEvent('ps:accent', { detail: a }));
   }
   function renderDots() {
-    var cur = H.dataset.accent || 'red';
+    var cur = H.dataset.accent || 'teal';
     $$('[data-ps-dots]').forEach(function (el) {
       el.innerHTML = '<div class="ps-theme"><span>' + ico('palette') + 'Settings</span><div class="ps-dots">' + ACCENTS.map(function (x) { return '<button type="button" class="ps-dot' + (x[0] === cur ? ' on' : '') + '" data-a="' + x[0] + '" style="--c:' + x[1] + '" aria-label="' + x[2] + ' theme"></button>'; }).join('') + '</div></div>';
     });
@@ -801,7 +801,7 @@
   function renderAll() { renderDots(); renderSites(); renderAccount(); renderAdmin(); renderAccountLinks(); if (P.refreshSettings) P.refreshSettings(); }
   function start() {
     H.dataset.psRole = ROLE;
-    H.dataset.accent = LS.get('pasiya_accent') || LS.get('pasiya_def_accent') || H.dataset.accent || 'red'; loadDefaultAccent();
+    H.dataset.accent = LS.get('pasiya_accent') || LS.get('pasiya_def_accent') || H.dataset.accent || 'teal'; loadDefaultAccent();
     // one pro font on every site: Plus Jakarta Sans (headings + body) with Inter as the fallback
     if (!$('link[href*="Plus+Jakarta+Sans"]')) { var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap'; D.head.appendChild(l); }
     if (!window.__psReveal && ROLE !== 'ofc') { var rv = D.createElement('script'); rv.src = '/_pasiya/reveal.js'; rv.defer = true; D.head.appendChild(rv); }

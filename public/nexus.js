@@ -10,7 +10,7 @@
   }
   var ROLE=role(),KEY='nexus_cfg_'+ROLE;
   var NAMES={ofc:'OFC',bot:'WA Bot',qr:'QR',ai:'AI',api:'API',papers:'Past Papers'};
-  var DEF={skin:true,motion:!reduceOS,bg:'both',spot:true,tilt:true};
+  var DEF={skin:true,motion:!reduceOS,bg:'both',spot:true,tilt:true,snow:true};
   var cfg=load();
   function load(){var c={},k;try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}for(k in DEF)if(typeof c[k]!==typeof DEF[k])c[k]=DEF[k];if(['both','aurora','stars','plain'].indexOf(c.bg)<0)c.bg='both';return c}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
@@ -20,6 +20,7 @@
     H.classList.toggle('nx-skin-off',!cfg.skin);
     H.classList.toggle('nx-calm',!cfg.motion);
     H.classList.toggle('nx-no-spot',!cfg.spot);
+    H.classList.toggle('nx-no-snow',!cfg.snow);
     H.dataset.nxBg=cfg.bg;
     [].forEach.call(D.querySelectorAll('link[rel=stylesheet]'),function(l){
       var h=l.getAttribute('href')||'';if(/\/nexus(-app)?\.css/.test(h))l.disabled=!cfg.skin;
@@ -37,7 +38,8 @@
   function build(){
     if(D.querySelector('.nx-bg'))return;
     var bg=D.createElement('div');bg.className='nx-bg';bg.setAttribute('aria-hidden','true');
-    bg.innerHTML='<i class="nx-blob b1"></i><i class="nx-blob b2"></i><i class="nx-blob b3"></i><div class="nx-grid"></div>';
+    var dots='';for(var i=0;i<26;i++){var s=(3+Math.random()*13).toFixed(1);dots+='<i class="nx-dot" style="--x:'+(Math.random()*100).toFixed(1)+'%;--y:'+(8+Math.random()*92).toFixed(1)+'%;--s:'+s+'px;--b:'+(s>10?(Math.random()*3+1).toFixed(1):0)+'px;--dx:'+((Math.random()-.5)*80).toFixed(0)+'px;--t:'+(9+Math.random()*12).toFixed(1)+'s;--d:-'+(Math.random()*20).toFixed(1)+'s"></i>'}
+    bg.innerHTML='<i class="nx-blob b1"></i><i class="nx-blob b2"></i><i class="nx-blob b3"></i><div class="nx-grid"></div><i class="nx-beam m1"></i><i class="nx-beam m2"></i>'+dots;
     D.body.insertBefore(bg,D.body.firstChild);
     var pr=D.createElement('div');pr.className='nx-prog';D.body.appendChild(pr);
     var sp=D.createElement('div');sp.className='nx-spot';D.body.appendChild(sp);
@@ -76,8 +78,9 @@
       sw('motion','Animations','Turn all motion off to save battery')+
       sw('spot','Cursor glow','Light that follows the mouse')+
       sw('tilt','3D card tilt','Cards lean toward the pointer')+
+      sw('snow','Falling snow \u2744\uFE0F','Christmas snow and the top stripe')+
       '<div class="nx-lbl">Background</div><div class="nx-seg">'+
-      '<button type="button" data-bg="both">Aurora + stars</button><button type="button" data-bg="aurora">Aurora</button><button type="button" data-bg="stars">Stars</button><button type="button" data-bg="plain">Plain</button></div>'+
+      '<button type="button" data-bg="both">Glow + stars</button><button type="button" data-bg="aurora">Glow only</button><button type="button" data-bg="stars">Stars only</button><button type="button" data-bg="plain">Plain</button></div>'+
       '<button type="button" class="nx-reset">Reset this page</button>';
     var div=D.createElement('div');div.className='ps-settings-divider';
     anchor.parentNode.insertBefore(box,anchor);anchor.parentNode.insertBefore(div,anchor);
@@ -94,6 +97,34 @@
     mo.observe(D.body,{childList:true,subtree:true});setTimeout(function(){mo.disconnect()},15000);
   }
 
-  function init(){build();apply();watch()}
+  var BADGE={ofc:'OFC',bot:'BOT',qr:'QR',ai:'AI',api:'API',papers:'PAPERS'};
+  var PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  function chrome(){
+    var ok=true,b=D.querySelector('.psb-brand b');
+    if(b){if(!b.querySelector('.nx-badge')){var s=D.createElement('span');s.className='nx-badge';s.textContent=BADGE[ROLE]||'OFC';b.appendChild(s)}}else ok=false;
+    var dock=D.getElementById('psMobileDock');
+    if(dock){
+      if(!D.getElementById('nxCenter')){
+        var slot=D.createElement('span');slot.className='nx-center-slot';
+        slot.innerHTML='<button type="button" id="nxCenter" aria-label="Open settings" title="Settings">'+PLUS+'</button>';
+        var items=dock.children;
+        if(items.length>=2)dock.insertBefore(slot,items[2]||null);else dock.appendChild(slot);
+        var btn=slot.firstChild;
+        btn.addEventListener('click',function(e){
+          e.stopPropagation();
+          var real=D.getElementById('psDockSettings');if(real)real.click();
+          setTimeout(function(){var pop=D.getElementById('psSettingsPop');btn.classList.toggle('open',!!(pop&&pop.classList.contains('open')))},60);
+        });
+        D.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#nxCenter'))return;setTimeout(function(){var pop=D.getElementById('psSettingsPop');btn.classList.toggle('open',!!(pop&&pop.classList.contains('open')))},60)});
+      }
+    }else ok=false;
+    return ok;
+  }
+  function watchChrome(){
+    if(chrome())return;
+    var mo=new MutationObserver(function(){if(chrome())mo.disconnect()});
+    mo.observe(D.body,{childList:true,subtree:true});setTimeout(function(){mo.disconnect()},15000);
+  }
+  function init(){build();apply();watch();watchChrome()}
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',init);else init();
 })();

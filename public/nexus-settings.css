@@ -1,6 +1,9 @@
 /* PASIYA NEXUS: settings UI + switches. Always loaded (never disabled by the skin switch). */
 html.nx-skin-off .nx-bg,html.nx-skin-off .nx-prog,html.nx-skin-off .nx-spot{display:none!important}
 html.nx-no-spot .nx-spot{display:none!important}
+html.nx-no-snow #psSnow,html.nx-no-snow #psXmasBar{display:none!important}
+/* footer: no box around the PASIYA OFC logo/text on any page */
+.ps-footer .logo,.ps-footer .brand .logo{background:none!important;box-shadow:none!important;border-radius:0!important;animation:none!important;border:0!important}
 html.nx-calm *,html.nx-calm *::before,html.nx-calm *::after{animation:none!important}
 html[data-nx-bg=aurora] #psbg,html[data-nx-bg=aurora] canvas#bg,html[data-nx-bg=plain] #psbg,html[data-nx-bg=plain] canvas#bg{display:none!important}
 html[data-nx-bg=stars] .nx-bg,html[data-nx-bg=plain] .nx-bg{display:none!important}
