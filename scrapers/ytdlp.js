@@ -4,7 +4,7 @@
 // Optional login: YOUTUBE_COOKIES (or YOUTUBE_COOKIES_B64) = the Netscape cookies.txt of YOUR OWN YouTube account, so yt-dlp does not get the "confirm you're not a bot" page.
 // Treat it like a password: set it only as a Vercel Environment Variable, never commit it. Options: YTDLP_PATH = use your own yt-dlp binary instead; YTDLP_ARGS = extra yt-dlp arguments, space separated (e.g. a --proxy of YOUR own).
 // Not available on Cloudflare Workers (no child processes there): the caller then simply uses its other sources.
-import { HttpError, cached } from '../system/util.js';
+import { HttpError } from '../system/util.js';
 
 const BIN_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux';
 const BIN_PATH = '/tmp/yt-dlp_linux';
@@ -73,7 +73,17 @@ async function cookieArgs(env) {
   return [file];
 }
 
-export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () => {
+// Short in-memory cache WITHOUT the 7-day "stale" fallback of util.cached: YouTube links expire after a few hours, an old link would just fail.
+const linkCache = new Map();
+export async function ytdlpStreams(env, id) {
+  const hit = linkCache.get(id);
+  if (hit && hit.exp > Date.now()) return hit.v;
+  const v = await ytdlpFetch(env, id);
+  if (linkCache.size > 200) linkCache.clear();
+  linkCache.set(id, { v, exp: Date.now() + 8 * 60_000 });
+  return v;
+}
+const ytdlpFetch = async (env, id) => {
   const extra = String(env.YTDLP_ARGS || '').split(/\s+/).filter(Boolean);
   let res;
   const [cookieFile] = await cookieArgs(env);
@@ -96,4 +106,4 @@ export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () 
   } finally { if (cookieFile) import('node:fs/promises').then((f) => f.unlink(cookieFile)).catch(() => {}); }
   let info; try { info = JSON.parse(res.stdout); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
   return shapeFormats(info, hints(res.stderr));
-});
+};
