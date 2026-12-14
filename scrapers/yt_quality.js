@@ -2,7 +2,7 @@
 // Links come from the same sources as /api/yt/mp4-dl (player API first, public mirrors / cobalt / Apify as backup).
 // Note: YouTube serves 480p and above mostly as VIDEO-ONLY files. Those rows have hasAudio=false and need `audio` merged (ffmpeg).
 import { HttpError, param } from '../system/util.js';
-import { ytGuard, ytId, ytPlayer, youtube, out } from './download.js';
+import { ytGuard, ytId, ytPlayer, ytFallback, youtube, out } from './download.js';
 
 const TARGETS = [144, 240, 360, 480, 720, 1080];
 
@@ -29,7 +29,7 @@ async function ytQuality(p, env = {}) {
   let title = null, full = [], only = [], audio = null, via = 'player';
 
   let d = null;
-  try { d = await ytPlayer(id); } catch (e) { if (e?.code === 'YOUTUBE_ACCESS_RESTRICTED') throw e; }
+  try { d = await ytPlayer(id); } catch { /* blocked: the backup below is tried */ }
   const st = d?.playabilityStatus?.status;
   if (st === 'ERROR' || st === 'UNPLAYABLE') throw new HttpError(404, 'Video not found or not available.');
   const sd = d?.streamingData || {};
@@ -42,7 +42,14 @@ async function ytQuality(p, env = {}) {
     const a = (sd.adaptiveFormats || []).filter((f) => f.url && /^audio\/mp4/.test(f.mimeType || '')).sort((x, y) => (y.bitrate || 0) - (x.bitrate || 0))[0];
     if (a) audio = { quality: 'audio', mime: 'audio/mp4', bitrate: a.bitrate || 0, filesize: Number(a.contentLength) || null, url: a.url };
   } else {
-    throw new HttpError(503, 'YouTube did not provide directly usable MP4 stream URLs for this video. It may require player-signature processing or be unavailable to this server.');
+    let f;
+    try { f = await ytFallback(env, id, 'video'); }
+    catch (e) { throw new HttpError(503, 'YouTube did not provide usable MP4 stream URLs for this server. Backup: ' + e.message); }
+    if (!f.mirrors) throw new HttpError(503, 'The backup downloader gives one file only, not a quality list. Use /api/yt/mp4-dl instead.');
+    via = 'mirror'; title = f.mirrors.title;
+    full = f.mirrors.video.map((x) => row(x, true)); only = f.mirrors.videoOnly.map((x) => row(x, false));
+    const a = [...f.mirrors.audio].sort((x, y) => (y.bitrate || 0) - (x.bitrate || 0))[0];
+    if (a) audio = { quality: 'audio', mime: 'audio/mp4', bitrate: a.bitrate || 0, filesize: a.filesize || null, url: a.url };
   }
 
   const qualities = pickQualities(full, only);

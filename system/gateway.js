@@ -10,8 +10,8 @@ export async function identity(req, env) {
   if (!m) throw new HttpError(401, 'Please sign in first.');
   const hit = idCache.get(m[1]);
   if (hit && hit.exp > Date.now()) return hit.u;
-  if (!env.FIREBASE_WEB_API_KEY) throw new HttpError(503, 'FIREBASE_WEB_API_KEY is missing.');
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_WEB_API_KEY}`, {
+  const webKey = env.FIREBASE_WEB_API_KEY || 'AIzaSyCPZAmh7zUmU24aRtDvhGKXydh8DCDSaxk'; // public browser key of the pasiya-api project
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${webKey}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: m[1] })
   });
   const d = await r.json().catch(() => ({}));

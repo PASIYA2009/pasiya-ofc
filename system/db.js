@@ -11,9 +11,21 @@ const b64u = (buf) => {
 
 let tok = { value: null, exp: 0, pending: null, cryptoKey: null, keySrc: null };
 
+// Reads the service account secret. Tolerates a value pasted with surrounding quotes or with \\n instead of real line breaks (common on Vercel).
+export function serviceAccount(env) {
+  let raw = String(env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (!raw) throw new HttpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON is missing in the server environment variables.');
+  let sa;
+  try { sa = JSON.parse(raw); if (typeof sa === 'string') sa = JSON.parse(sa); }
+  catch { throw new HttpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON. Paste the WHOLE downloaded file on one line.'); }
+  if (!sa.client_email || !sa.private_key) throw new HttpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON has no client_email / private_key.');
+  sa.private_key = String(sa.private_key).replace(/\\n/g, '\n');
+  return sa;
+}
+export const projectId = (env) => env.FIREBASE_PROJECT_ID || (() => { try { return serviceAccount(env).project_id; } catch { return ''; } })() || 'pasiya-api';
+
 async function mintToken(env) {
-  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new HttpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON secret is missing.');
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const sa = serviceAccount(env);
   const now = Math.floor(Date.now() / 1000);
   const head = b64u(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
   const claim = b64u(enc.encode(JSON.stringify({
@@ -40,8 +52,7 @@ async function mintToken(env) {
 
 // Firebase custom token (RS256, signed with the service account key). Used to carry a login to another origin (OFC site <-> workers.dev). Valid 5 minutes.
 export async function customToken(env, uid) {
-  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new HttpError(503, 'FIREBASE_SERVICE_ACCOUNT_JSON secret is missing.');
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON), now = Math.floor(Date.now() / 1000);
+  const sa = serviceAccount(env), now = Math.floor(Date.now() / 1000);
   if (tok.keySrc !== sa.private_key) {
     const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
     tok.cryptoKey = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
@@ -82,7 +93,7 @@ export function unfield(v) {
 const decode = (d) => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, unfield(v)]));
 const toFields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, field(v)]));
 
-const root = (env) => `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+const root = (env) => `projects/${projectId(env)}/databases/(default)/documents`;
 export const docName = (env, col, id) => `${root(env)}/${col}/${encodeURIComponent(id)}`;
 
 async function call(env, method, path, body) {

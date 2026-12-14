@@ -132,7 +132,7 @@ input:focus{border-color:var(--primary)}
 .pop-head{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:8px}.pop-head b{display:block;color:var(--head)}.pop-head small{color:var(--muted);font:12px var(--mono);overflow-wrap:anywhere}
 .av{display:grid;place-items:center;border-radius:50%;width:46px;height:46px;background:linear-gradient(135deg,#c2410c,#9a3412);color:#fff;font-weight:800;font-size:19px}
 .pop-item{display:flex;flex-direction:column;width:100%;text-align:left;padding:11px;border-radius:10px;border:0;background:transparent}.pop-item:hover{background:var(--surface2)}.pop-item small{color:var(--muted)}.pop-item.danger b{color:var(--bad)}
-.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--surface2);border:1px solid var(--primary);color:var(--head);padding:12px 18px;border-radius:12px;z-index:90;max-width:90vw;font-size:13px;font-weight:600}.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{position:fixed;z-index:99999;max-width:92vw;bottom:calc(120px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--surface2);border:1px solid var(--primary);color:var(--head);padding:12px 18px;border-radius:12px;z-index:90;max-width:90vw;font-size:13px;font-weight:600}.toast.on{opacity:1;transform:translate(-50%,0)}
 
 
 /* catalog (glass cards, category tabs) */
@@ -700,7 +700,7 @@ async function refreshAll() {
     $('#usageList').innerHTML = ((us && us.items) || []).map((x) => rowHtml(x.endpoint, `−${x.coins} · ${new Date(x.createdAt).toLocaleString()}`)).join('') || '<div class="muted">No paid calls yet.</div>';
     $('#coinList').innerHTML = ((ch && ch.items) || []).map((x) => rowHtml(x.reason, `${x.amount > 0 ? '+' : ''}${x.amount} → ${x.balance}`)).join('') || '<div class="muted">No coin changes yet.</div>';
     if (me.role === 'admin') { loadFeatures(); loadAdminMusic(); loadAdminTheme(); loadAnalytics(); try { const o = await authed('/api/admin/overview'); $('#adminOverview').textContent = `Registered users: ${o.users}. Give coins to any registered user by their email.`; if (document.activeElement !== $('#setDaily')) $('#setDaily').value = o.dailyCoins; if (document.activeElement !== $('#setSpin')) $('#setSpin').value = o.spinMax; } catch {} }
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); if ($('#keyList')) $('#keyList').innerHTML = '<div class="muted">Server error: ' + esc(e.message) + '</div><button class="btn sm" id="retryKeys">Try again</button>'; if ($('#retryKeys')) $('#retryKeys').onclick = () => refreshAll(); }
 }
 $('#newKey').onclick = async () => { try { const d = await authed('/api/keys', { method: 'POST', body: '{}' }); showKey(d.key); refreshAll(); } catch (e) { toast('Could not create key: ' + e.message); } };
 $('#claimBtn').onclick = async () => { try { const d = await authed('/api/daily-claim', { method: 'POST', body: '{}' }); toast(d.message); await refreshAll(); } catch (e) { $('#claimMsg').textContent = e.message; } };

@@ -96,23 +96,44 @@ export const ytPlayer = (id) => cached('dl:yt:' + id, 600, async () => {
   if (blocked) return blocked;
   throw new HttpError(502, 'YouTube is not answering right now.');
 });
+// Backup answer in the same shape as the direct one (used when YouTube refuses this server: see ytFallback below).
+async function ytBackupDownload(env, id, type) {
+  const f = await ytFallback(env, id, type);
+  if (f.mirrors) {
+    const m = f.mirrors;
+    const pick = type === 'audio'
+      ? [...m.audio].sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
+      : [...m.video].sort((a, b) => (b.height || 0) - (a.height || 0))[0];
+    if (!pick) throw new HttpError(503, type === 'audio' ? 'No audio stream was available from the backup service.' : 'No video-with-sound stream was available from the backup service.');
+    const o = out('youtube', m.title, type, type === 'audio' ? 'm4a' : 'mp4', pick.url);
+    o.download.filesize = pick.filesize || null; o.via = 'backup';
+    return o;
+  }
+  const o = out('youtube', f.title, type, type === 'audio' ? 'mp3' : 'mp4', f.url);
+  o.download.filesize = f.filesize || null; o.via = 'backup downloader';
+  return o;
+}
 export async function youtube(p, env = {}) {
   const type = ytGuard(p), id = ytId(p.url);
-  let d;
-  try { d = await ytPlayer(id); } catch (e) {
-    if (e?.code === 'YOUTUBE_ACCESS_RESTRICTED') throw e;
-    throw e;
+  let direct = null, why = null;
+  try {
+    const d = await ytPlayer(id);
+    const st = d.playabilityStatus?.status;
+    if (st === 'ERROR' || st === 'UNPLAYABLE') throw new HttpError(404, 'Video not found or not available.');
+    const sd = d.streamingData || {}, title = d.videoDetails?.title;
+    let pick;
+    if (type === 'audio') pick = (sd.adaptiveFormats || []).filter((f) => f.url && /^audio\/mp4/.test(f.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+    else pick = (sd.formats || []).filter((f) => f.url && /^video\/mp4/.test(f.mimeType || '')).sort((a, b) => (b.height || 0) - (a.height || 0))[0];
+    if (pick) { direct = out('youtube', title, type, type === 'audio' ? 'm4a' : 'mp4', pick.url); direct.download.filesize = Number(pick.contentLength) || null; }
+    else why = new HttpError(503, 'YouTube did not provide a directly usable stream URL for this video.');
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 404) throw e; // a really missing video is not a reason to try the backup
+    why = e;
   }
-  const st = d.playabilityStatus?.status;
-  if (st === 'ERROR' || st === 'UNPLAYABLE') throw new HttpError(404, 'Video not found or not available.');
-  const sd = d.streamingData || {}, title = d.videoDetails?.title;
-  let pick;
-  if (type === 'audio') pick = (sd.adaptiveFormats || []).filter((f) => f.url && /^audio\/mp4/.test(f.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-  else pick = (sd.formats || []).filter((f) => f.url && /^video\/mp4/.test(f.mimeType || '')).sort((a, b) => (b.height || 0) - (a.height || 0))[0];
-  if (!pick) throw new HttpError(503, 'YouTube did not provide a directly usable stream URL for this video. It may require player-signature processing or be unavailable to this server.');
-  const o = out('youtube', title, type, type === 'audio' ? 'm4a' : 'mp4', pick.url);
-  o.download.filesize = Number(pick.contentLength) || null;
-  return o;
+  if (direct) return direct;
+  // YouTube refuses most datacenter servers (Vercel / Cloudflare): fall back to public mirrors, then the owner's own cobalt (COBALT_API_URL).
+  try { return await ytBackupDownload(env, id, type); }
+  catch (e) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message}`); }
 }
 
 const DL = (ex) => [param('url', ex, 'Public video link'), param('rightsConfirmed', 'true', 'Must be true: you own the media or have permission to download it'), param('type', 'video', 'video or audio', false)];
