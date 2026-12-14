@@ -80,10 +80,14 @@ export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () 
   } catch (e) {
     if (e instanceof HttpError) throw e;
     const msg = String(e.stderr || e.message || '');
-    if (/Video unavailable|Private video|has been removed|does not exist|not available/i.test(msg) && !/not a bot|Sign in/i.test(msg)) throw new HttpError(404, 'Video not found or not available.');
-    if (/not a bot|Sign in to confirm/i.test(msg)) throw new HttpError(503, cookieFile ? 'YouTube still asked for sign-in even with your cookies: they may be expired. Export fresh cookies.' : 'YouTube asked yt-dlp to prove it is not a bot (it blocks this server IP). Add YOUTUBE_COOKIES (your own cookies.txt) in the Vercel environment variables.');
+    // The real last line yt-dlp printed (no cookies are ever printed). Shown in every error so the real reason is never hidden.
+    const last = msg.split('\n').map((x) => x.trim()).filter(Boolean).filter((x) => /^ERROR/i.test(x)).pop() || msg.split('\n').filter(Boolean).pop() || '';
+    const raw = last.replace(/^ERROR:\s*/i, '').replace(/^\[youtube\]\s*[\w-]{11}:\s*/i, '').slice(0, 220);
+    if (/not a bot|Sign in to confirm (you|your)/i.test(msg) && !/age/i.test(raw)) throw new HttpError(503, (cookieFile ? 'YouTube still asked for sign-in even with your cookies: they may be expired. Export fresh cookies.' : 'YouTube asked yt-dlp to prove it is not a bot (it blocks this server IP). Add YOUTUBE_COOKIES (your own cookies.txt) in the Vercel environment variables.') + ` [yt-dlp: ${raw}]`);
+    // 404 only when yt-dlp says the video itself is gone. A plain "not available" is often YouTube refusing this server, so it stays a 503 with the real text.
+    if (/Private video|removed by the uploader|has been terminated|does not exist|violating YouTube/i.test(msg)) throw new HttpError(404, `Video not found or not public. [yt-dlp: ${raw}]`);
     if (e.killed || /ETIMEDOUT/.test(msg)) throw new HttpError(504, 'yt-dlp took too long.');
-    throw new HttpError(503, 'yt-dlp failed: ' + msg.split('\n').filter(Boolean).pop()?.slice(0, 200));
+    throw new HttpError(503, `yt-dlp could not get this video${cookieFile ? ' (with your cookies)' : ''}: ${raw || 'unknown error'}`);
   } finally { if (cookieFile) import('node:fs/promises').then((f) => f.unlink(cookieFile)).catch(() => {}); }
   let info; try { info = JSON.parse(out); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
   return shapeFormats(info);

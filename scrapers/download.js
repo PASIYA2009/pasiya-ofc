@@ -155,16 +155,17 @@ export async function ytFallback(env = {}, id, type = 'video') {
   let ytdlpErr = null;
   try { return { mirrors: await ytdlpStreams(env, id) }; }
   catch (e) { if (e?.status === 404) throw e; ytdlpErr = e; }
-  for (const h of PIPED_HOSTS) {
-    try {
-      const r = await fetchT(`${h}/streams/${id}`, { headers: { 'user-agent': UA } }, 9000);
-      if (!r.ok) continue;
-      const d = await r.json();
-      const map = (s) => ({ quality: s.quality || (s.height ? s.height + 'p' : 'audio'), height: s.height || 0, mime: s.mimeType || '', hasAudio: !s.videoOnly, bitrate: s.bitrate || 0, filesize: Number(s.contentLength) > 0 ? Number(s.contentLength) : null, url: s.url });
-      const vs = (d.videoStreams || []).filter((s) => s.url && /^video\/mp4/.test(s.mimeType || '')).map(map);
-      const audio = (d.audioStreams || []).filter((s) => s.url && /^audio\/mp4/.test(s.mimeType || '')).map(map);
-      if (vs.length || audio.length) return { mirrors: { title: d.title || null, video: vs.filter((x) => x.hasAudio), videoOnly: vs.filter((x) => !x.hasAudio), audio } };
-    } catch { /* try the next mirror */ }
-  }
+  // public mirrors are asked all at once with a short timeout, so a dead mirror cannot eat the 30 s function limit
+  const tryHost = async (h) => {
+    const r = await fetchT(`${h}/streams/${id}`, { headers: { 'user-agent': UA } }, 5000);
+    if (!r.ok) throw new Error('mirror ' + r.status);
+    const d = await r.json();
+    const map = (s) => ({ quality: s.quality || (s.height ? s.height + 'p' : 'audio'), height: s.height || 0, mime: s.mimeType || '', hasAudio: !s.videoOnly, bitrate: s.bitrate || 0, filesize: Number(s.contentLength) > 0 ? Number(s.contentLength) : null, url: s.url });
+    const vs = (d.videoStreams || []).filter((s) => s.url && /^video\/mp4/.test(s.mimeType || '')).map(map);
+    const audio = (d.audioStreams || []).filter((s) => s.url && /^audio\/mp4/.test(s.mimeType || '')).map(map);
+    if (!vs.length && !audio.length) throw new Error('no streams');
+    return { mirrors: { title: d.title || null, video: vs.filter((x) => x.hasAudio), videoOnly: vs.filter((x) => !x.hasAudio), audio } };
+  };
+  try { return await Promise.any(PIPED_HOSTS.map(tryHost)); } catch { /* no mirror answered */ }
   throw new HttpError(503, `yt-dlp: ${ytdlpErr?.message || 'not available'}; no public mirror answered either.`);
 }
