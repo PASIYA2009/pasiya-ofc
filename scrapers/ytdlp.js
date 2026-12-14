@@ -1,7 +1,8 @@
 // YouTube through yt-dlp, run INSIDE the Vercel (Node) function: no Python and no extra server needed.
 // The standalone Linux build of yt-dlp is downloaded from GitHub on the first call, kept in /tmp (reused while the function stays warm)
 // and always the newest release, so it keeps up with YouTube changes. Only direct links are returned: the video itself is never streamed by Vercel.
-// Options: YTDLP_PATH = use your own yt-dlp binary instead; YTDLP_ARGS = extra yt-dlp arguments, space separated (e.g. a --proxy of YOUR own).
+// Optional login: YOUTUBE_COOKIES (or YOUTUBE_COOKIES_B64) = the Netscape cookies.txt of YOUR OWN YouTube account, so yt-dlp does not get the "confirm you're not a bot" page.
+// Treat it like a password: set it only as a Vercel Environment Variable, never commit it. Options: YTDLP_PATH = use your own yt-dlp binary instead; YTDLP_ARGS = extra yt-dlp arguments, space separated (e.g. a --proxy of YOUR own).
 // Not available on Cloudflare Workers (no child processes there): the caller then simply uses its other sources.
 import { HttpError, cached } from '../system/util.js';
 
@@ -54,19 +55,36 @@ export function shapeFormats(info) {
   return { title: info.title || null, video, videoOnly, audio };
 }
 
+
+// Cookies from the env var -> a private file in /tmp (yt-dlp rewrites its cookie file, so every call gets a fresh copy). Accepts the file text as is,
+// with literal \n instead of line breaks, or base64 (YOUTUBE_COOKIES_B64, the safest way to paste a multi-line file into Vercel).
+async function cookieArgs(env) {
+  let txt = String(env.YOUTUBE_COOKIES || '').trim();
+  if (!txt && env.YOUTUBE_COOKIES_B64) { try { txt = Buffer.from(String(env.YOUTUBE_COOKIES_B64).trim(), 'base64').toString('utf8'); } catch { txt = ''; } }
+  if (!txt) return [];
+  txt = txt.replace(/\\n/g, '\n').replace(/\r\n?/g, '\n');
+  if (!/\.youtube\.com|\.google\.com/.test(txt) || !/\t/.test(txt)) throw new HttpError(503, 'YOUTUBE_COOKIES is not a valid cookies.txt (Netscape format: tab separated lines for .youtube.com).');
+  if (!txt.startsWith('# Netscape HTTP Cookie File') && !txt.startsWith('# HTTP Cookie File')) txt = '# Netscape HTTP Cookie File\n' + txt;
+  const fs = await import('node:fs/promises');
+  const file = '/tmp/yt-cookies-' + Math.random().toString(36).slice(2) + '.txt';
+  await fs.writeFile(file, txt + '\n', { mode: 0o600 });
+  return [file];
+}
+
 export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () => {
   const extra = String(env.YTDLP_ARGS || '').split(/\s+/).filter(Boolean);
   let out;
+  const [cookieFile] = await cookieArgs(env);
   try {
-    out = await execYtdlp(env, ['-J', '--no-playlist', '--no-warnings', '--no-call-home', '--cache-dir', '/tmp/yt-dlp-cache', ...extra, 'https://www.youtube.com/watch?v=' + id]);
+    out = await execYtdlp(env, ['-J', '--no-playlist', '--no-warnings', '--no-call-home', '--cache-dir', '/tmp/yt-dlp-cache', ...(cookieFile ? ['--cookies', cookieFile] : []), ...extra, 'https://www.youtube.com/watch?v=' + id]);
   } catch (e) {
     if (e instanceof HttpError) throw e;
     const msg = String(e.stderr || e.message || '');
     if (/Video unavailable|Private video|has been removed|does not exist|not available/i.test(msg) && !/not a bot|Sign in/i.test(msg)) throw new HttpError(404, 'Video not found or not available.');
-    if (/not a bot|Sign in to confirm/i.test(msg)) throw new HttpError(503, 'YouTube asked yt-dlp to prove it is not a bot (it blocks this server\'s IP address).');
+    if (/not a bot|Sign in to confirm/i.test(msg)) throw new HttpError(503, cookieFile ? 'YouTube still asked for sign-in even with your cookies: they may be expired. Export fresh cookies.' : 'YouTube asked yt-dlp to prove it is not a bot (it blocks this server IP). Add YOUTUBE_COOKIES (your own cookies.txt) in the Vercel environment variables.');
     if (e.killed || /ETIMEDOUT/.test(msg)) throw new HttpError(504, 'yt-dlp took too long.');
     throw new HttpError(503, 'yt-dlp failed: ' + msg.split('\n').filter(Boolean).pop()?.slice(0, 200));
-  }
+  } finally { if (cookieFile) import('node:fs/promises').then((f) => f.unlink(cookieFile)).catch(() => {}); }
   let info; try { info = JSON.parse(out); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
   return shapeFormats(info);
 });
