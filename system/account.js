@@ -38,6 +38,20 @@ export async function getTheme(env) {
   return { accent: ACCENTS.includes(s?.accent) ? s.accent : 'teal' };
 }
 
+
+// All keys of a user. Old-version documents may use another owner field name, so several are tried and merged.
+// Nothing is ever deleted here: revoked keys are only hidden from the list.
+async function userKeys(env, uid, email) {
+  const tries = [['uid', uid], ['userId', uid], ['ownerUid', uid], ['owner', uid]];
+  if (email) tries.push(['email', email], ['userEmail', email]);
+  const found = await Promise.all(tries.map(([f, v]) => fs.query(env, 'apiKeys', f, v, 300).catch(() => [])));
+  const byId = new Map();
+  for (const k of found.flat()) if (!byId.has(k.id)) byId.set(k.id, k);
+  return [...byId.values()].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+}
+const activeKeys = async (env, c) => (await userKeys(env, c.u.uid, c.u.email)).filter((k) => !k.revoked);
+const MAX_KEYS = 10;
+
 const resolveBucket = new Map();
 async function usageAnalytics(env) {
   const now = Date.now(), hours = 168;
@@ -115,13 +129,13 @@ export async function account(req, env, p, m) {
   }
   if (p === '/api/keys' && m === 'GET') {
     const c = await session(req, env);
-    return { keys: (await fs.query(env, 'apiKeys', 'uid', c.u.uid, 20)).filter((k) => !k.revoked).map((k) => ({ id: k.id, label: k.label, prefix: k.prefix, key: k.key || null, createdAt: k.createdAt })) };
+    return { keys: (await activeKeys(env, c)).map((k) => ({ id: k.id, label: k.label || 'API key', prefix: k.prefix || (k.key ? String(k.key).slice(0, 12) : String(k.id).slice(0, 8)), key: k.key || null, createdAt: k.createdAt || null })) };
   }
   if ((p === '/api/keys' || p === '/api/keys/ensure') && m === 'POST') {
     const c = await session(req, env);
-    const active = (await fs.query(env, 'apiKeys', 'uid', c.u.uid, 20)).filter((k) => !k.revoked);
+    const active = await activeKeys(env, c);
     if (p === '/api/keys/ensure' && active.length) return { created: false, prefix: active[0].prefix, key: active[0].key || null };
-    if (active.length >= 5) throw new HttpError(400, 'You already have 5 active keys. Revoke one first.');
+    if (active.length >= MAX_KEYS) throw new HttpError(400, `You already have ${MAX_KEYS} active keys. Revoke one first.`);
     const key = 'pasiya_' + randomHex(24);
     const id = await sha256(key);
     await fs.set(env, 'apiKeys', id, { uid: c.u.uid, hash: id, prefix: key.slice(0, 12), key, label: p === '/api/keys' ? 'API key' : 'Default key', revoked: false, createdAt: stamp() });
@@ -131,7 +145,7 @@ export async function account(req, env, p, m) {
     const c = await session(req, env);
     const b = await body(req);
     const k = await fs.get(env, 'apiKeys', String(b.id || ''));
-    if (!k || k.uid !== c.u.uid) throw new HttpError(404, 'Key not found.');
+    if (!k || ![k.uid, k.userId, k.ownerUid, k.owner].includes(c.u.uid)) throw new HttpError(404, 'Key not found.');
     await fs.commit(env, [{ merge: ['apiKeys', b.id, { revoked: true, revokedAt: stamp() }] }]);
     forgetKeys();
     return { ok: true };
