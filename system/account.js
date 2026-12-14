@@ -44,7 +44,8 @@ export async function getTheme(env) {
 async function userKeys(env, uid, email) {
   const tries = [['uid', uid], ['userId', uid], ['ownerUid', uid], ['owner', uid]];
   if (email) tries.push(['email', email], ['userEmail', email]);
-  const found = await Promise.all(tries.map(([f, v]) => fs.query(env, 'apiKeys', f, v, 300).catch(() => [])));
+  // the main (uid) query must NOT hide errors, otherwise a database problem looks like "no keys"; only the legacy guesses may fail quietly
+  const found = await Promise.all(tries.map(([f, v], i) => i === 0 ? fs.query(env, 'apiKeys', f, v, 300) : fs.query(env, 'apiKeys', f, v, 300).catch(() => [])));
   const byId = new Map();
   for (const k of found.flat()) if (!byId.has(k.id)) byId.set(k.id, k);
   return [...byId.values()].sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));

@@ -471,7 +471,7 @@
       P.auth.currentUser.getIdToken().then(function (token) {
         return Promise.all([
           fetch('/api/coins/history', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }),
-          fetch('/api/keys', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          fetch('/api/keys', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : r.json().catch(function () { return {}; }).then(function (d) { return { error: d.error || ('HTTP ' + r.status) }; }); })
         ]);
       }).then(function (results) {
         if (historyNode) {
@@ -483,6 +483,7 @@
         }
         if (keysNode) {
           var keys = results[1] && results[1].keys || [];
+          if (results[1] && results[1].error) { keysNode.innerHTML = '<small>Could not load API keys: ' + esc(results[1].error) + '</small>'; return; }
           keysNode.innerHTML = keys.slice(0, 2).map(function (key) {
             return '<div class="ps-api-row"><span>' + esc(key.label || 'API key') + '</span><code>' + esc(key.prefix || 'pasiya_') + '••••</code></div>';
           }).join('') || '<small>No API key found.</small>';

@@ -677,7 +677,7 @@ function renderUser() {
   $('#claimMsg').textContent = !u ? 'Sign in to claim your reward.' : me?.lastDailyClaim === day ? 'Already claimed today. Come back tomorrow.' : 'Ready to claim.';
   if (!S.spinning) $('#spinMsg').textContent = !u ? 'Sign in to spin.' : spun ? 'Already spun today. Come back tomorrow.' : 'Your spin is ready.';
 }
-async function ensureKey() { try { const d = await authed('/api/keys/ensure', { method: 'POST', body: '{}' }); if (d.key) store.set('pasiya_key', d.key); if (d.created) toast('Your API key was created automatically'); } catch (e) { toast(e.message); } }
+async function ensureKey() { try { const d = await authed('/api/keys/ensure', { method: 'POST', body: '{}' }); if (d.key) store.set('pasiya_key', d.key); if (d.created) toast('Your API key was created automatically'); } catch (e) { toast('API key error: ' + e.message); } }
 async function refreshMe() { try { S.me = await authed('/api/me'); renderUser(); window.PS?.setMe?.({ ...S.me }); } catch {} }
 // live coins: the shared shell (/shell.js) polls the server and tells the dashboard when the balance changed
 document.addEventListener('ps:coins', (e) => { if (S.me && S.me.role !== 'admin') { S.me.coins = e.detail.coins; renderUser(); } });
@@ -688,10 +688,12 @@ const rowHtml = (a, b) => `<div class="rowi"><span>${esc(a)}</span><span>${b}</s
 async function refreshAll() {
   if (!S.user) return;
   try {
-    const settle = (pr) => pr.then((v) => v, () => null);
-    const [me, ks, us, ch] = await Promise.all([authed('/api/me'), settle(authed('/api/keys')), settle(authed('/api/usage')), settle(authed('/api/coins/history'))]);
+    let keyErr = '';
+    const settle = (pr, isKeys) => pr.then((v) => v, (e) => { if (isKeys) keyErr = e.message || 'unknown error'; return null; });
+    const [me, ks, us, ch] = await Promise.all([authed('/api/me'), settle(authed('/api/keys'), true), settle(authed('/api/usage')), settle(authed('/api/coins/history'))]);
     S.me = me; renderUser(); window.PS?.setMe?.({ ...me });
-    $('#keyList').innerHTML = !ks ? '<div class="muted">Could not load your keys. Refresh the page and try again.</div>' : (ks.keys || []).map((k) => `<div class="rowi"><span>${esc(k.label)} · <code data-mask="${esc(k.key || '')}">${esc(k.key ? k.key.slice(0, 12) + '••••••••••••' : k.prefix + '…')}</code></span><span class="btn-row">${k.key ? `<button class="btn sm" data-show="${esc(k.key)}">Show</button><button class="btn sm" data-copyk="${esc(k.key)}">Copy</button>` : ''}<button class="btn sm" data-rev="${esc(k.id)}">Revoke</button></span></div>`).join('') || '<div class="muted">No keys yet.</div>';
+    $('#keyList').innerHTML = !ks ? '<div class="muted">Could not load your keys: ' + esc(keyErr) + '</div><button class="btn sm" id="retryKeys">Try again</button>' : (ks.keys || []).map((k) => `<div class="rowi"><span>${esc(k.label)} · <code data-mask="${esc(k.key || '')}">${esc(k.key ? k.key.slice(0, 12) + '••••••••••••' : k.prefix + '…')}</code></span><span class="btn-row">${k.key ? `<button class="btn sm" data-show="${esc(k.key)}">Show</button><button class="btn sm" data-copyk="${esc(k.key)}">Copy</button>` : ''}<button class="btn sm" data-rev="${esc(k.id)}">Revoke</button></span></div>`).join('') || '<div class="muted">No keys yet.</div>';
+    if ($('#retryKeys')) $('#retryKeys').onclick = () => refreshAll();
     $$('[data-copyk]').forEach((b) => (b.onclick = () => copy(b.dataset.copyk, 'Key copied')));
     $$('[data-show]').forEach((b) => (b.onclick = () => { const c = b.closest('.rowi').querySelector('code'), shown = c.textContent === b.dataset.show; c.textContent = shown ? b.dataset.show.slice(0, 12) + '••••••••••••' : b.dataset.show; b.textContent = shown ? 'Show' : 'Hide'; }));
     $$('[data-rev]').forEach((b) => (b.onclick = async () => { if (!confirm('Revoke this key? Apps using it will stop working.')) return; try { await authed('/api/keys/revoke', { method: 'POST', body: JSON.stringify({ id: b.dataset.rev }) }); toast('Key revoked'); refreshAll(); } catch (e) { toast(e.message); } }));
@@ -700,7 +702,7 @@ async function refreshAll() {
     if (me.role === 'admin') { loadFeatures(); loadAdminMusic(); loadAdminTheme(); loadAnalytics(); try { const o = await authed('/api/admin/overview'); $('#adminOverview').textContent = `Registered users: ${o.users}. Give coins to any registered user by their email.`; if (document.activeElement !== $('#setDaily')) $('#setDaily').value = o.dailyCoins; if (document.activeElement !== $('#setSpin')) $('#setSpin').value = o.spinMax; } catch {} }
   } catch (e) { toast(e.message); }
 }
-$('#newKey').onclick = async () => { try { const d = await authed('/api/keys', { method: 'POST', body: '{}' }); showKey(d.key); refreshAll(); } catch (e) { toast(e.message); } };
+$('#newKey').onclick = async () => { try { const d = await authed('/api/keys', { method: 'POST', body: '{}' }); showKey(d.key); refreshAll(); } catch (e) { toast('Could not create key: ' + e.message); } };
 $('#claimBtn').onclick = async () => { try { const d = await authed('/api/daily-claim', { method: 'POST', body: '{}' }); toast(d.message); await refreshAll(); } catch (e) { $('#claimMsg').textContent = e.message; } };
 $('#spinBtn').onclick = async () => {
   const b = $('#spinBtn'); b.disabled = true;
