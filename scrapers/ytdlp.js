@@ -1,0 +1,72 @@
+// YouTube through yt-dlp, run INSIDE the Vercel (Node) function: no Python and no extra server needed.
+// The standalone Linux build of yt-dlp is downloaded from GitHub on the first call, kept in /tmp (reused while the function stays warm)
+// and always the newest release, so it keeps up with YouTube changes. Only direct links are returned: the video itself is never streamed by Vercel.
+// Options: YTDLP_PATH = use your own yt-dlp binary instead; YTDLP_ARGS = extra yt-dlp arguments, space separated (e.g. a --proxy of YOUR own).
+// Not available on Cloudflare Workers (no child processes there): the caller then simply uses its other sources.
+import { HttpError, cached } from '../system/util.js';
+
+const BIN_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux';
+const BIN_PATH = '/tmp/yt-dlp_linux';
+let binJob = null;
+
+async function binary(env) {
+  if (env.YTDLP_PATH) return env.YTDLP_PATH;
+  if (typeof process === 'undefined' || process.platform !== 'linux') throw new HttpError(503, 'yt-dlp can only run on a Linux Node server (Vercel). Set YTDLP_PATH to your own yt-dlp binary.');
+  if (!binJob) binJob = (async () => {
+    const fs = await import('node:fs/promises');
+    try { if ((await fs.stat(BIN_PATH)).size > 10_000_000) return BIN_PATH; } catch { /* not downloaded yet */ }
+    const r = await fetch(BIN_URL, { redirect: 'follow' });
+    if (!r.ok) throw new HttpError(503, `Could not download yt-dlp (GitHub answered ${r.status}).`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 10_000_000) throw new HttpError(503, 'The downloaded yt-dlp file looks incomplete.');
+    await fs.writeFile(BIN_PATH + '.part', buf, { mode: 0o755 });
+    await fs.rename(BIN_PATH + '.part', BIN_PATH);
+    await fs.chmod(BIN_PATH, 0o755);
+    return BIN_PATH;
+  })().catch((e) => { binJob = null; throw e; });
+  return binJob;
+}
+
+async function execYtdlp(env, args) {
+  const bin = await binary(env);
+  const { execFile } = await import('node:child_process');
+  return new Promise((resolve, reject) => {
+    execFile(bin, args, { timeout: 24000, maxBuffer: 48 * 1024 * 1024, env: { ...process.env, HOME: '/tmp', XDG_CACHE_HOME: '/tmp' } },
+      (err, stdout, stderr) => err ? reject(Object.assign(err, { stderr: String(stderr || '') })) : resolve(String(stdout)));
+  });
+}
+
+// yt-dlp format list -> the same shape the other YouTube sources use: { title, video[], videoOnly[], audio[] }
+export function shapeFormats(info) {
+  const f = (info.formats || []).filter((x) => x.url && /^https?$/.test(String(x.protocol || 'https').replace(/_.*$/, '')) && !/m3u8|dash/i.test(x.protocol || ''));
+  const size = (x) => Number(x.filesize || x.filesize_approx) || null;
+  const video = [], videoOnly = [], audio = [];
+  for (const x of f) {
+    const hasV = x.vcodec && x.vcodec !== 'none', hasA = x.acodec && x.acodec !== 'none';
+    if (hasV && x.ext === 'mp4') {
+      const row = { quality: (x.height || 0) + 'p', height: x.height || 0, mime: 'video/mp4', hasAudio: !!hasA, bitrate: Math.round((x.tbr || 0) * 1000), fps: x.fps || null, filesize: size(x), url: x.url };
+      (hasA ? video : videoOnly).push(row);
+    } else if (!hasV && hasA && (x.ext === 'm4a' || x.ext === 'mp4')) {
+      audio.push({ quality: 'audio', height: 0, mime: 'audio/mp4', hasAudio: true, bitrate: Math.round((x.abr || x.tbr || 0) * 1000), filesize: size(x), url: x.url });
+    }
+  }
+  if (!video.length && !videoOnly.length && !audio.length) throw new HttpError(503, 'yt-dlp found the video but no direct MP4 / M4A links.');
+  return { title: info.title || null, video, videoOnly, audio };
+}
+
+export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () => {
+  const extra = String(env.YTDLP_ARGS || '').split(/\s+/).filter(Boolean);
+  let out;
+  try {
+    out = await execYtdlp(env, ['-J', '--no-playlist', '--no-warnings', '--no-call-home', '--cache-dir', '/tmp/yt-dlp-cache', ...extra, 'https://www.youtube.com/watch?v=' + id]);
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    const msg = String(e.stderr || e.message || '');
+    if (/Video unavailable|Private video|has been removed|does not exist|not available/i.test(msg) && !/not a bot|Sign in/i.test(msg)) throw new HttpError(404, 'Video not found or not available.');
+    if (/not a bot|Sign in to confirm/i.test(msg)) throw new HttpError(503, 'YouTube asked yt-dlp to prove it is not a bot (it blocks this server\'s IP address).');
+    if (e.killed || /ETIMEDOUT/.test(msg)) throw new HttpError(504, 'yt-dlp took too long.');
+    throw new HttpError(503, 'yt-dlp failed: ' + msg.split('\n').filter(Boolean).pop()?.slice(0, 200));
+  }
+  let info; try { info = JSON.parse(out); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
+  return shapeFormats(info);
+});

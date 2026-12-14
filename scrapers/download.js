@@ -5,6 +5,7 @@
 import { HttpError, fetchT, cached, param } from '../system/util.js';
 import { UA, safeUrl, ogDetails, page } from './_web.js';
 import { jsonAfter } from './youtube.js';
+import { ytdlpStreams } from './ytdlp.js';
 
 const truthy = (v) => v === true || v === 'true' || v === '1' || v === 1;
 export const guard = (p) => { if (!truthy(p.rightsConfirmed)) throw new HttpError(400, 'Set rightsConfirmed=true only if you own the media or have permission to download it.'); return p.type === 'audio' ? 'audio' : 'video'; };
@@ -131,7 +132,7 @@ export async function youtube(p, env = {}) {
     why = e;
   }
   if (direct) return direct;
-  // YouTube refuses most datacenter servers (Vercel / Cloudflare): fall back to public mirrors, then the owner's own cobalt (COBALT_API_URL).
+  // YouTube refuses most datacenter servers (Vercel / Cloudflare): fall back to yt-dlp (run inside this function), then public mirrors.
   try { return await ytBackupDownload(env, id, type); }
   catch (e) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message}`); }
 }
@@ -147,10 +148,13 @@ export default [
   dl('instagram', 'Instagram', 'https://www.instagram.com/p/fA9uwTtkSN/', 'a public Instagram reel / video', social('instagram', 'Instagram', ['instagram.com']))
 ];
 
-// ---- backup when YouTube refuses this server (public mirrors first, then your own cobalt) ----
-// Returns { mirrors: { title, video[], videoOnly[], audio[] } } or { title, url, height, filesize } (single file from COBALT_API_URL).
+// ---- backup when YouTube refuses this server: yt-dlp first (see ytdlp.js), then public Piped mirrors ----
+// Returns { mirrors: { title, video[], videoOnly[], audio[] } }.
 const PIPED_HOSTS = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee'];
 export async function ytFallback(env = {}, id, type = 'video') {
+  let ytdlpErr = null;
+  try { return { mirrors: await ytdlpStreams(env, id) }; }
+  catch (e) { if (e?.status === 404) throw e; ytdlpErr = e; }
   for (const h of PIPED_HOSTS) {
     try {
       const r = await fetchT(`${h}/streams/${id}`, { headers: { 'user-agent': UA } }, 9000);
@@ -162,12 +166,5 @@ export async function ytFallback(env = {}, id, type = 'video') {
       if (vs.length || audio.length) return { mirrors: { title: d.title || null, video: vs.filter((x) => x.hasAudio), videoOnly: vs.filter((x) => !x.hasAudio), audio } };
     } catch { /* try the next mirror */ }
   }
-  if (env.COBALT_API_URL) {
-    try {
-      const r = await fetchT(String(env.COBALT_API_URL).replace(/\/+$/, '') + '/', { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', ...(env.COBALT_API_KEY ? { authorization: 'Api-Key ' + env.COBALT_API_KEY } : {}) }, body: JSON.stringify({ url: `https://www.youtube.com/watch?v=${id}`, downloadMode: type === 'audio' ? 'audio' : 'auto' }) }, 20000);
-      const d = await r.json().catch(() => ({}));
-      if (d?.url) return { title: d.filename || null, url: d.url, height: 0, filesize: null };
-    } catch { /* fall through */ }
-  }
-  throw new HttpError(503, 'YouTube refused this server and no backup answered. Set COBALT_API_URL (your own cobalt instance) to enable the backup downloader.');
+  throw new HttpError(503, `yt-dlp: ${ytdlpErr?.message || 'not available'}; no public mirror answered either.`);
 }

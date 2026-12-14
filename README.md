@@ -140,3 +140,6 @@ Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 ## Vercel (also supported)
 Import the repo in Vercel: Framework = Other, no build command, Output Directory = `public` (already in vercel.json). Add the same variables in Vercel > Settings > Environment Variables
 (FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
+
+## YouTube downloads with yt-dlp (no cobalt)
+`/api/yt/mp4-dl`, `/api/yt/mp3-dl`, `/api/yt/quality`, `/api/yt/hd` and `/api/scraper/youtube/download` try YouTube's player API first; when YouTube refuses the server they run **yt-dlp** inside the Vercel function (`scrapers/ytdlp.js`). The Linux yt-dlp binary is downloaded from GitHub on the first call (kept in `/tmp`, always the newest release). Optional env vars: `YTDLP_PATH` (your own binary), `YTDLP_ARGS` (extra yt-dlp arguments). Works on Vercel (Node); not on Cloudflare Workers.
