@@ -33,12 +33,14 @@ async function execYtdlp(env, args) {
   const { execFile } = await import('node:child_process');
   return new Promise((resolve, reject) => {
     execFile(bin, args, { timeout: 24000, maxBuffer: 48 * 1024 * 1024, env: { ...process.env, HOME: '/tmp', XDG_CACHE_HOME: '/tmp' } },
-      (err, stdout, stderr) => err ? reject(Object.assign(err, { stderr: String(stderr || '') })) : resolve(String(stdout)));
+      (err, stdout, stderr) => err ? reject(Object.assign(err, { stderr: String(stderr || '') })) : resolve({ stdout: String(stdout), stderr: String(stderr || '') }));
   });
 }
+// The few yt-dlp warning lines that explain WHY no formats came back (JS runtime missing, PO token, skipped clients ...). Never contains cookies.
+const hints = (text) => [...new Set(String(text || '').split('\n').map((x) => x.trim()).filter((x) => /^WARNING/i.test(x) && /PO Token|JavaScript|runtime|challenge|n.?sig|skipped|DRM|player response|Sign in|cookies|android|ios|tv client|web client|SABR/i.test(x)).map((x) => x.replace(/^WARNING:\s*(\[youtube\]\s*([\w-]{11}:)?\s*)?/i, '').slice(0, 170)))].slice(0, 3).join(' | ');
 
 // yt-dlp format list -> the same shape the other YouTube sources use: { title, video[], videoOnly[], audio[] }
-export function shapeFormats(info) {
+export function shapeFormats(info, hint = '') {
   const f = (info.formats || []).filter((x) => x.url && /^https?$/.test(String(x.protocol || 'https').replace(/_.*$/, '')) && !/m3u8|dash/i.test(x.protocol || ''));
   const size = (x) => Number(x.filesize || x.filesize_approx) || null;
   const video = [], videoOnly = [], audio = [];
@@ -51,7 +53,7 @@ export function shapeFormats(info) {
       audio.push({ quality: 'audio', height: 0, mime: 'audio/mp4', hasAudio: true, bitrate: Math.round((x.abr || x.tbr || 0) * 1000), filesize: size(x), url: x.url });
     }
   }
-  if (!video.length && !videoOnly.length && !audio.length) throw new HttpError(503, 'yt-dlp found the video but no direct MP4 / M4A links.');
+  if (!video.length && !videoOnly.length && !audio.length) throw new HttpError(503, 'yt-dlp found the video but no direct MP4 / M4A links.' + (hint ? ` [${hint}]` : ''));
   return { title: info.title || null, video, videoOnly, audio };
 }
 
@@ -73,10 +75,13 @@ async function cookieArgs(env) {
 
 export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () => {
   const extra = String(env.YTDLP_ARGS || '').split(/\s+/).filter(Boolean);
-  let out;
+  let res;
   const [cookieFile] = await cookieArgs(env);
   try {
-    out = await execYtdlp(env, ['-J', '--no-playlist', '--no-warnings', '--no-call-home', '--cache-dir', '/tmp/yt-dlp-cache', ...(cookieFile ? ['--cookies', cookieFile] : []), ...extra, 'https://www.youtube.com/watch?v=' + id]);
+    // YouTube needs a JavaScript runtime to solve its player challenge: this function's own Node is handed to yt-dlp (+ the solver script, fetched from GitHub when not bundled).
+    res = await execYtdlp(env, ['-J', '--no-playlist', '--no-call-home', '--ignore-no-formats-error', '--socket-timeout', '10', '--cache-dir', '/tmp/yt-dlp-cache',
+      '--js-runtimes', 'node:' + process.execPath, '--remote-components', 'ejs:github',
+      ...(cookieFile ? ['--cookies', cookieFile] : []), ...extra, 'https://www.youtube.com/watch?v=' + id]);
   } catch (e) {
     if (e instanceof HttpError) throw e;
     const msg = String(e.stderr || e.message || '');
@@ -87,8 +92,8 @@ export const ytdlpStreams = (env, id) => cached('dl:ytdlp:' + id, 600, async () 
     // 404 only when yt-dlp says the video itself is gone. A plain "not available" is often YouTube refusing this server, so it stays a 503 with the real text.
     if (/Private video|removed by the uploader|has been terminated|does not exist|violating YouTube/i.test(msg)) throw new HttpError(404, `Video not found or not public. [yt-dlp: ${raw}]`);
     if (e.killed || /ETIMEDOUT/.test(msg)) throw new HttpError(504, 'yt-dlp took too long.');
-    throw new HttpError(503, `yt-dlp could not get this video${cookieFile ? ' (with your cookies)' : ''}: ${raw || 'unknown error'}`);
+    throw new HttpError(503, `yt-dlp could not get this video${cookieFile ? ' (with your cookies)' : ''}: ${raw || 'unknown error'}${hints(msg) ? ` [${hints(msg)}]` : ''}`);
   } finally { if (cookieFile) import('node:fs/promises').then((f) => f.unlink(cookieFile)).catch(() => {}); }
-  let info; try { info = JSON.parse(out); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
-  return shapeFormats(info);
+  let info; try { info = JSON.parse(res.stdout); } catch { throw new HttpError(503, 'yt-dlp returned unreadable data.'); }
+  return shapeFormats(info, hints(res.stderr));
 });
