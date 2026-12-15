@@ -888,6 +888,22 @@
     bootAuth();
     fixTops(); setTimeout(fixTops, 900); setTimeout(fixTops, 3000); addEventListener('resize', fixTops);
   }
+  // remember where the visitor was before opening another page (e.g. PASIYA AI) and put them back there on return
+  try {
+    D.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank') return;
+      var u; try { u = new URL(a.href, location.href); } catch (_) { return; }
+      if (u.origin !== location.origin || u.pathname === location.pathname) return;
+      try { sessionStorage.setItem('ps_scroll:' + location.pathname + location.search, String(window.pageYOffset || 0)); } catch (_) {}
+    }, true);
+    var psK = 'ps_scroll:' + location.pathname + location.search, psY = sessionStorage.getItem(psK);
+    if (psY != null && +psY > 0) {
+      sessionStorage.removeItem(psK); psY = +psY;
+      try { history.scrollRestoration = 'manual'; } catch (_) {}
+      var psN = 0, psDE = D.documentElement; psDE.style.scrollBehavior = 'auto';
+      (function go() { window.scrollTo(0, psY); if (++psN < 30 && Math.abs((window.pageYOffset || 0) - psY) > 2) setTimeout(go, 120); else psDE.style.scrollBehavior = ''; })();
+    }
+  } catch (e) {}
   try { var xm = D.createElement('script'); xm.src = '/_pasiya/xmas.js?v=4'; xm.defer = true; D.head.appendChild(xm); } catch (e) {}   // Christmas snow (admin switch)
   P.setAccent = setAccent; P.applyDefaultAccent = applyDefaultAccent; P.render = renderAll; P.openMenu = openMenu;
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();

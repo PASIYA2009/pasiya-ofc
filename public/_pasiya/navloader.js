@@ -68,8 +68,17 @@
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return;
     if (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search) return;
     var x = e.clientX, y = e.clientY;
+    try { sessionStorage.setItem('ps_scroll:' + location.pathname + location.search, String(window.pageYOffset || 0)); } catch (_) {}
     setTimeout(function () { if (!e.defaultPrevented) show(nameOf(a, u), x, y); }, 0); // after other click handlers had their say
   });
   addEventListener('pageshow', function (e) { if (e.persisted) hide(); }); // back button
+  // coming back: return to exactly where the visitor was (e.g. after closing PASIYA AI)
+  (function () {
+    var k = 'ps_scroll:' + location.pathname + location.search, y; try { y = sessionStorage.getItem(k); sessionStorage.removeItem(k); } catch (_) {}
+    if (y == null || !(+y > 0)) return; y = +y;
+    try { history.scrollRestoration = 'manual'; } catch (_) {}
+    var n = 0, de = D.documentElement, old = de.style.scrollBehavior; de.style.scrollBehavior = 'auto';
+    (function go() { window.scrollTo(0, y); if (++n < 25 && Math.abs((window.pageYOffset || 0) - y) > 2) setTimeout(go, 120); else de.style.scrollBehavior = old; })();
+  })();
   window.PSNav = { show: show, hide: hide };
 })();

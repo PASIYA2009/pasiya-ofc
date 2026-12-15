@@ -645,3 +645,7 @@ html .ps-ai-fab small{right:-5px;bottom:-4px;background:#fff;color:#0b1020;borde
 .ps-anim-speed button.on{background:var(--a);border-color:transparent;color:var(--on-a,#fff)}
 html.ps-calm *,html.ps-calm *::before,html.ps-calm *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
 html.ps-calm .ps-anim:not(.in){opacity:1!important}
+
+/* PASIYA AI = full screen app: no top bar, bottom dock, footer or floating buttons (they come back on the other pages) */
+html[data-ps-role=ai] .psb,html[data-ps-role=ai] .ps-mobile-dock,html[data-ps-role=ai] .ps-footer,html[data-ps-role=ai] #ps-footer,html[data-ps-role=ai] #nxCenter,html[data-ps-role=ai] .ps-to-top,html[data-ps-role=ai] .to-top,html[data-ps-role=ai] .nx-prog{display:none!important}
+html[data-ps-role=ai] body.ps-hasbar,html[data-ps-role=ai] body{padding-top:0!important;padding-bottom:0!important}
