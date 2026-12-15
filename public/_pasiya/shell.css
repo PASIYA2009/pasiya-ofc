@@ -649,3 +649,11 @@ html.ps-calm .ps-anim:not(.in){opacity:1!important}
 /* PASIYA AI = full screen app: no top bar, bottom dock, footer or floating buttons (they come back on the other pages) */
 html[data-ps-role=ai] .psb,html[data-ps-role=ai] .ps-mobile-dock,html[data-ps-role=ai] .ps-footer,html[data-ps-role=ai] #ps-footer,html[data-ps-role=ai] #nxCenter,html[data-ps-role=ai] .ps-to-top,html[data-ps-role=ai] .to-top,html[data-ps-role=ai] .nx-prog{display:none!important}
 html[data-ps-role=ai] body.ps-hasbar,html[data-ps-role=ai] body{padding-top:0!important;padding-bottom:0!important}
+
+/* PASIYA AI: no bars any more, so the chat uses the whole screen and the typing bar sits at the very bottom (phone + PC) */
+html[data-ps-role=ai]{--psb-h:0px}
+html[data-ps-role=ai] .layout,html[data-ps-role=ai] .layout .app,html[data-ps-role=ai] .app{height:100dvh!important;max-height:100dvh}
+html[data-ps-role=ai] .layout .app,html[data-ps-role=ai] .app{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+html[data-ps-role=ai] .side{margin-bottom:0!important;top:0!important;padding-top:env(safe-area-inset-top)}
+html[data-ps-role=ai] .side-back{top:0!important}
+html[data-ps-role=ai] .topline{padding-top:env(safe-area-inset-top)}
