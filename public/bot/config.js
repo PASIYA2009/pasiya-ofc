@@ -1,5 +1,7 @@
-// Add the public API URL from each bot host. Keep the Hostless URL first.
-// If Hostless is offline, the website automatically tries Altare.
+// Add the public API URL of every bot server here. https:// and http:// links BOTH work.
+// http:// links (e.g. http://host:26809) are sent through this site's /hproxy function automatically,
+// so the browser's "mixed content" block does not apply. Just add the link, push, redeploy.
+// If the first server is offline the website automatically tries the next one.
 window.PASIYA_API_BASES = [
   'https://pasiya-md-1.hostless.app',
   'https://pasiya-md-new-bot-production.up.railway.app',
@@ -8,5 +10,4 @@ window.PASIYA_API_BASES = [
   'https://pastpaper-pro-bot.hostless.app',
   'https://pasiya-md.hostless.app',
   'http://pasiya-md.duckdns.org:26809',
-
 ];

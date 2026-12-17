@@ -4,6 +4,7 @@ import api from '../system/router.js';
 import aiChat from '../site/ai-chat.js';
 import qrUpload from '../site/qr-upload.js';
 import snow from '../site/snow.js';
+import hproxy from '../site/hproxy.js';
 
 export default {
   async fetch(request) {
@@ -17,6 +18,7 @@ export default {
       h.set('content-type', 'text/html; charset=utf-8');
       return new Response(r.body, { status: r.status, headers: h });
     }
+    if (path.startsWith('/hproxy/')) return hproxy(request, '/bot/config.js');   // http:// bot servers (see site/hproxy.js)
     if (path === '/api/ai-chat') return aiChat(request, env);
     if (path === '/api/qr-upload') return qrUpload(request, env);
     if (path === '/api/snow') return snow(request, env, (r, e) => api.fetch(r, e));

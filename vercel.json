@@ -12,6 +12,7 @@
     { "source": "/ai", "destination": "/ai/index.html" },
     { "source": "/bot", "destination": "/bot/index.html" },
     { "source": "/music-admin", "destination": "/music-admin/index.html" },
+    { "source": "/hproxy/(.*)", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" }
   ]
 }
