@@ -7,5 +7,6 @@ window.PASIYA_API_BASES = [
   'https://pasiya-md-3.hostlees.app',
   'https://pastpaper-pro-bot.hostless.app',
   'https://pasiya-md.hostless.app',
+  'http://pasiya-md.duckdns.org:26809',
 
 ];
