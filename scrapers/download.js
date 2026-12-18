@@ -166,6 +166,7 @@ export async function ytFallback(env = {}, id, type = 'video') {
     if (!vs.length && !audio.length) throw new Error('no streams');
     return { mirrors: { title: d.title || null, video: vs.filter((x) => x.hasAudio), videoOnly: vs.filter((x) => !x.hasAudio), audio } };
   };
+  
   try { return await Promise.any(PIPED_HOSTS.map(tryHost)); } catch { /* no mirror answered */ }
   throw new HttpError(503, `yt-dlp: ${ytdlpErr?.message || 'not available'}; no public mirror answered either.`);
 }
