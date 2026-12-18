@@ -9,9 +9,14 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/run.mjs && node test/comments.mjs"
+    "typecheck": "tsc -p .",
+    "test": "tsx test/run.ts && tsx test/comments.ts"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9",
     "wrangler": "^4.0.0"
   }
 }
