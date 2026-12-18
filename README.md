@@ -10,7 +10,7 @@ Everything is ONE site now (one repo, one deploy, one domain, one login, one the
 /api/*       API endpoints          system/router.js (scrapers/, system/)
 /api/ai-chat /api/qr-upload /api/snow   site/*.js  (were Vercel functions, now part of the same Worker)
 /pastpapers  redirects to https://pastpaper-pro.vercel.app
-worker.ts    entry point (routing)
+worker.js    entry point (routing)
 ```
 
 Deploy: `npm install && npm run deploy` (Cloudflare). The Worker keeps the name `pasiya-api`, so your existing dashboard variables / secrets stay.
@@ -24,7 +24,7 @@ A change in `public/_pasiya/shell.js|css` now applies to every page: there is on
 # PASIYA API (Cloudflare Workers + Static Assets)
 
 ```
-worker.ts                      ← Cloudflare Worker entry point
+worker.js                      ← Cloudflare Worker entry point
 wrangler.jsonc                 ← Worker + public/ static assets configuration
 public/index.html              ← dashboard (served at "/")
 system/                        ← the PLATFORM (no scraping here)
@@ -35,7 +35,7 @@ scrapers/                      ← one file per site / service
 ```
 
 ## Add a new scraper
-1. Create `scrapers/mysite.ts` and `export default [{ path, category, name, cost, desc, params, run }]`
+1. Create `scrapers/mysite.js` and `export default [{ path, category, name, cost, desc, params, run }]`
 2. Add one `import` + put it in the `ALL` list in `system/registry.js`. Docs, "Test" forms, coin charging and rate limits are automatic.
 
 ## Deploy on Cloudflare Workers
@@ -49,7 +49,7 @@ scrapers/                      ← one file per site / service
 
 `wrangler.jsonc` enables `nodejs_compat` for the few Node-compatible APIs used by scrapers. Cloudflare does not expose per-isolate CPU/RAM metrics, so those status fields are unavailable.
 
-Tests: `npm test` (offline, mocked sites) and `npm run typecheck`.
+Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 
 ## Cloudflare runtime notes
 - The API runs as a Cloudflare Worker and serves the dashboard with Workers Static Assets.
@@ -73,7 +73,7 @@ Tests: `npm test` (offline, mocked sites) and `npm run typecheck`.
 - **Redeploy no longer wipes your variables:** `wrangler.jsonc` now has `"keep_vars": true` and no placeholder values (a name listed in `vars` overrides the dashboard). Add keys in the dashboard as **Secret** type and they always survive.
 - **YouTube MP4 / MP3 / HD:** when YouTube blocks the Cloudflare IP, the API now tries public Piped / Invidious mirrors, then your `COBALT_API_URL`, then an Apify downloader actor (needs `APIFY_TOKEN`, override with `YT_APIFY_ACTOR`) before giving up.
 - **Apify:** with `APIFY_TOKEN` set, Instagram (profile / posts / reels / hashtag), TikTok profile / comments, Facebook posts and X use Apify FIRST (free sources are the backup). Apify wait time raised from 22 s to 55 s.
-- Test: `npx tsx test/fallback.ts`.
+- Test: `node test/fallback.mjs`.
 
 ## v4.2
 - **Social APIs work with no key:** YouTube search + comments, Reddit search, TikTok profile, Instagram profile / posts / reels, X profile tweets and Facebook page now use free public data first (Apify is only a backup when `APIFY_TOKEN` is set). TikTok search / hashtag / comments now use the free tikwm.com public API, and X search, Instagram hashtag and Facebook posts use Bing / DuckDuckGo (`site:` search, public indexed posts only). Instagram Comments was removed (no free source exists). YouTube and Reddit also fall back to public Piped / Invidious / PullPush mirrors when blocked. Instagram / X / TikTok sometimes refuse datacenter IPs; the admin *Run health check* shows which ones work on your Cloudflare Workers.
@@ -96,7 +96,7 @@ Tests: `npm test` (offline, mocked sites) and `npm run typecheck`.
 - **AI:** official-provider chain now also has Cerebras, Mistral, GitHub Models and Anthropic; Pollinations is last and its 45 s limit is remembered (no more 14 s timeouts). Set free keys (see `.env.example`). chatgpt.com / claude.ai themselves have no public API, so they are NOT scraped: official free APIs are the reliable way.
 - **News:** each site tries its own feed + common alternate paths, then Google News (Sinhala + English, 7 days), then Bing News.
 - **Web Search:** Brave (key) -> Bing RSS -> DuckDuckGo. **Tempmail:** mail.tm with mail.gw fallback. **YouTube DL:** 3 app clients + optional cobalt (`COBALT_API_URL`).
-- Health check timeout 25 s. Tests: `npx tsx test/run.ts` and `npx tsx test/fixes.ts`.
+- Health check timeout 25 s. Tests: `node test/run.mjs` and `node test/fixes.mjs`.
 - "NEEDS REAL INPUT" is normal: the example link in the test is fake, so that API is not proven broken.
 
 ## v3.9
@@ -135,7 +135,7 @@ Tests: `npm test` (offline, mocked sites) and `npm run typecheck`.
 - **Admin Panel button in Settings:** when you are signed in with the admin Gmail (`ADMIN_EMAIL`, verified), the Settings popup (bottom bar on phones, gear on desktop) shows an **Admin Panel** button. On the API site it scrolls to the Admin Panel; on the OFC site it opens `/api#admin`. Normal users and guests never see it (the server decides the role).
 - **Login / Register were turning white:** an old "light" value (`pasiya_theme`) saved in the browser by the removed theme button was applied to these pages. They are now always dark, clear that old value, use `color-scheme: dark` and have a coloured fallback background if the animated one cannot load.
 - **Comments API (for the OFC site):** `GET /api/comments`, `POST /api/comments` (signed-in users, 250 chars, 1 per 15 s), `POST /api/comments/delete` (**admin only**). Stored in Firestore `comments` (server-side access only, `firestore.rules` unchanged). New file `system/comments.js`, `db.js` got `listOrdered` + `del`.
-- Tests: `npx tsx test/comments.ts` (offline, mocked Firebase).
+- Tests: `node test/comments.mjs` (offline, mocked Firebase).
 
 ## Vercel (also supported)
 Import the repo in Vercel: Framework = Other, no build command, Output Directory = `public` (already in vercel.json). Add the same variables in Vercel > Settings > Environment Variables
