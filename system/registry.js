@@ -3,6 +3,7 @@
 //   { path, category, name, cost, desc, params, run(params, env, req), remote? }  (hidden: true = not shown in docs)
 // `remote` = path on the optional downloader service. If SCRAPER_URL is set, that service answers instead of the built-in code.
 import { HttpError, fetchT } from './util.js';
+import { withYtServer } from './ytserver.js';
 import youtube from '../scrapers/youtube.js';
 import tiktok from '../scrapers/tiktok.js';
 import facebook from '../scrapers/facebook.js';
@@ -46,9 +47,10 @@ export const forward = (upstreamPath) => async (p, env) => {
 const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytQuality, moreSites, waReact].flat();
 
 export const ENDPOINTS = new Map(ALL.map((e) => {
-  if (!e.remote) return [e.path, e];
+  // YouTube APIs go to the separate Render server when YT_SERVER_URL + YT_SERVER_SECRET are set (see system/ytserver.js)
+  if (!e.remote) return [e.path, withYtServer(e)];
   const fwd = forward('/v1/' + e.remote), own = e.run;
-  return [e.path, { ...e, run: own ? (p, env, req) => (env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET ? fwd(p, env, req) : own(p, env, req)) : fwd }];
+  return [e.path, withYtServer({ ...e, run: own ? (p, env, req) => (env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET ? fwd(p, env, req) : own(p, env, req)) : fwd })];
 }));
 
 // Legacy routes kept working for old bots (hidden from docs).
