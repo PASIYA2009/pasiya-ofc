@@ -14,14 +14,14 @@ const row = (f, hasAudio) => ({
 
 // Best file for each wanted height: a file WITH sound is preferred, otherwise the video-only file (flagged).
 function pickQualities(full, only) {
-  const out = [];
+  const list = [];
   for (const h of TARGETS) {
     const withSound = full.filter((x) => x.height === h).sort((a, b) => (b.filesize || 0) - (a.filesize || 0))[0];
     const silent = only.filter((x) => x.height === h).sort((a, b) => (b.fps || 0) - (a.fps || 0) || (b.filesize || 0) - (a.filesize || 0))[0];
     const pick = withSound || silent;
-    if (pick) out.push({ ...pick, needsAudioMerge: !pick.hasAudio });
+    if (pick) list.push({ ...pick, needsAudioMerge: !pick.hasAudio });
   }
-  return out;
+  return list;
 }
 
 async function ytQuality(p, env = {}) {
@@ -67,13 +67,21 @@ async function ytQuality(p, env = {}) {
 export async function ytDownload(p, env = {}) {
   const type = ytGuard(p);
   const want = parseInt(String(p.quality || '').replace(/\D/g, ''), 10) || 0;
-  if (type === 'audio' || !want) return youtube(p, env);
+  if (type === 'audio' || !want) {
+    const res = await youtube(p, env);
+    return { platform: res.platform, download: res.download };
+  }
   const r = await ytQuality(p, env);
   const pick = r.qualities.find((q) => q.height === want);
   if (!pick) throw new HttpError(404, `${want}p is not available for this video. Available: ${r.qualities.map((q) => q.quality).join(', ')}.`);
   const o = out('youtube', r.title, 'video', 'mp4', pick.url);
-  Object.assign(o.download, { quality: pick.quality, hasAudio: pick.hasAudio, needsAudioMerge: !pick.hasAudio, filesize: pick.filesize });
-  return { ...o, qualities: r.qualities, audio: r.audio, ...(pick.hasAudio ? {} : { note: 'This quality is video-only (YouTube splits HD): download `audio` too and merge with ffmpeg.' }) };
+  Object.assign(o.download, {
+    quality: pick.quality,
+    hasAudio: pick.hasAudio,
+    needsAudioMerge: !pick.hasAudio,
+    filesize: pick.filesize
+  });
+  return { platform: o.platform, download: o.download };
 }
 
 export default [
