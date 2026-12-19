@@ -3,6 +3,30 @@ import { HttpError, fetchT, cached, clamp, param } from '../system/util.js';
 import { UA, safeUrl, page } from './_web.js';
 
 const HOSTS = ['youtube.com', 'youtu.be'];
+
+export function normalizeYouTubeUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || '').trim());
+    let videoId = null;
+
+    if (u.hostname.includes('youtu.be')) {
+      videoId = u.pathname.slice(1).split('/')[0];
+    } else if (u.hostname.includes('youtube.com')) {
+      if (u.pathname.startsWith('/shorts/')) {
+        videoId = u.pathname.split('/shorts/')[1].split('/')[0];
+      } else if (u.pathname.startsWith('/embed/')) {
+        videoId = u.pathname.split('/embed/')[1].split('/')[0];
+      } else {
+        videoId = u.searchParams.get('v');
+      }
+    }
+
+    return videoId ? `https://www.youtube.com/watch?v=${videoId}` : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 export function jsonAfter(html, marker) { // JSON object that follows `marker =` in an inline script
   const i = html.indexOf(marker); if (i < 0) return null;
   const s = html.indexOf('{', i); let depth = 0, str = false, esc = false;
@@ -13,6 +37,7 @@ export function jsonAfter(html, marker) { // JSON object that follows `marker =`
   }
   return null;
 }
+
 function walk(o, key, out = [], max = 25) {
   if (!o || typeof o !== 'object' || out.length >= max) return out;
   if (Array.isArray(o)) { for (const x of o) walk(x, key, out, max); return out; }
@@ -20,6 +45,7 @@ function walk(o, key, out = [], max = 25) {
   for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, key, out, max);
   return out;
 }
+
 const num = (t) => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
 const secs = (t) => String(t || '').split(':').reverse().reduce((a, x, i) => a + Number(x) * 60 ** i, 0) || 0;
 
@@ -41,7 +67,7 @@ async function search(p) {
 }
 
 async function details(p) {
-  const url = safeUrl(p.url, HOSTS);
+  const url = normalizeYouTubeUrl(safeUrl(p.url, HOSTS));
   const info = await cached('ytd:' + url, 3600, async () => {
     const r = await fetchT('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url), { headers: { 'User-Agent': UA } }, 12000);
     if ([400, 401, 404].includes(r.status)) throw new HttpError(404, 'Video not found or not public.');
@@ -58,6 +84,4 @@ async function details(p) {
 }
 
 export default [
-  { path: '/api/scraper/youtube/search', remote: 'youtube/search', category: 'Social', name: 'YouTube search', cost: 1, desc: 'Search public YouTube videos', params: [param('query', 'sinhala songs', 'Search text'), param('limit', '5', 'Max 10', false)], run: search },
-  { path: '/api/scraper/youtube/details', remote: 'youtube/details', category: 'Social', name: 'YouTube details', cost: 1, desc: 'Public video metadata', params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'Public page / video URL')], run: details }
-];
+  { path: '/api/scraper/youtube/search', remote: 'youtube/search', category: 'Social', name: 'YouTube search', cost: 1, desc: 'Search public YouTube videos', params: [param('query', 'sinhala songs', 'Search text'), param('limit', '5', '
