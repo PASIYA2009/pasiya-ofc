@@ -1,6 +1,6 @@
 {
   "outputDirectory": "public",
-  "functions": { "public": { "maxDuration": 60 } },
+
   "redirects": [
     { "source": "/pastpapers/:path*", "destination": "https://pastpaper-pro.vercel.app/:path*", "permanent": false }
   ],
