@@ -4,7 +4,7 @@
 // yt-dlp service (pasiya-scraper-api) and set SCRAPER_URL + SCRAPER_SHARED_SECRET: when set, it answers these instead.
 import { HttpError, fetchT, cached, param } from '../system/util.js';
 import { UA, safeUrl, ogDetails, page } from './_web.js';
-import { jsonAfter } from './youtube.js';
+import { jsonAfter, normalizeYouTubeUrl } from './youtube.js';
 import { ytdlpStreams } from './ytdlp.js';
 
 const truthy = (v) => v === true || v === 'true' || v === '1' || v === 1;
@@ -39,11 +39,15 @@ export const social = (platform, label, hosts) => async (p) => {
 
 // ---- YouTube: the app-client player API returns direct stream links for most public videos ----
 export function ytId(raw) {
-  const u = new URL(safeUrl(raw, ['youtube.com', 'youtu.be']));
-  const id = u.hostname.endsWith('youtu.be') ? u.pathname.slice(1) : u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)?.[1];
+  const clean = normalizeYouTubeUrl(raw);
+  const u = new URL(safeUrl(clean, ['youtube.com', 'youtu.be']));
+  const id = u.hostname.endsWith('youtu.be')
+    ? u.pathname.slice(1).split('/')[0]
+    : u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/)?.[1];
   if (!/^[\w-]{11}$/.test(id || '')) throw new HttpError(400, 'Could not find a video id in this YouTube link.');
   return id;
 }
+
 // YouTube blocks datacenter IPs for some app clients, so several official app clients are tried one after the other (the first one that gives playable links wins).
 const YT_CLIENTS = [
   { id: '28', ver: '1.60.19', ua: 'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip', ctx: { clientName: 'ANDROID_VR', clientVersion: '1.60.19', deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L', hl: 'en', gl: 'US' } },
@@ -51,6 +55,7 @@ const YT_CLIENTS = [
   { id: '3', ver: '19.09.37', ua: 'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip', ctx: { clientName: 'ANDROID', clientVersion: '19.09.37', androidSdkVersion: 30, hl: 'en', gl: 'US' } }
 ];
 const hasLinks = (d) => [...(d.streamingData?.formats || []), ...(d.streamingData?.adaptiveFormats || [])].some((f) => f.url);
+
 // Extra source: the public watch page embeds the same player data (ytInitialPlayerResponse). Only plain `url` formats are used;
 // signatureCipher formats are skipped because they need YouTube's player-JS decipher step and the bare url 403s without it.
 // Never used after a 403 / 429 / login / age restriction (those errors are thrown before we get here).
@@ -59,6 +64,7 @@ async function ytWatchPage(id) {
   const d = jsonAfter(html, 'ytInitialPlayerResponse');
   return d?.playabilityStatus?.status === 'OK' && hasLinks(d) ? d : null;
 }
+
 export const ytPlayer = (id) => cached('dl:yt:' + id, 600, async () => {
   let blocked = null;
   for (const c of YT_CLIENTS) {
@@ -97,6 +103,7 @@ export const ytPlayer = (id) => cached('dl:yt:' + id, 600, async () => {
   if (blocked) return blocked;
   throw new HttpError(502, 'YouTube is not answering right now.');
 });
+
 // Backup answer in the same shape as the direct one (used when YouTube refuses this server: see ytFallback below).
 async function ytBackupDownload(env, id, type) {
   const f = await ytFallback(env, id, type);
@@ -114,6 +121,7 @@ async function ytBackupDownload(env, id, type) {
   o.download.filesize = f.filesize || null; o.via = 'backup downloader';
   return o;
 }
+
 export async function youtube(p, env = {}) {
   const type = ytGuard(p), id = ytId(p.url);
   let direct = null, why = null;
@@ -166,7 +174,7 @@ export async function ytFallback(env = {}, id, type = 'video') {
     if (!vs.length && !audio.length) throw new Error('no streams');
     return { mirrors: { title: d.title || null, video: vs.filter((x) => x.hasAudio), videoOnly: vs.filter((x) => !x.hasAudio), audio } };
   };
-  
+
   try { return await Promise.any(PIPED_HOSTS.map(tryHost)); } catch { /* no mirror answered */ }
   throw new HttpError(503, `yt-dlp: ${ytdlpErr?.message || 'not available'}; no public mirror answered either.`);
 }
