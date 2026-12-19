@@ -84,4 +84,6 @@ async function details(p) {
 }
 
 export default [
-  { path: '/api/scraper/youtube/search', remote: 'youtube/search', category: 'Social', name: 'YouTube search', cost: 1, desc: 'Search public YouTube videos', params: [param('query', 'sinhala songs', 'Search text'), param('limit', '5', '
+  { path: '/api/scraper/youtube/search', remote: 'youtube/search', category: 'Social', name: 'YouTube search', cost: 1, desc: 'Search public YouTube videos', params: [param('query', 'sinhala songs', 'Search text'), param('limit', '5', 'Max 10', false)], run: search },
+  { path: '/api/scraper/youtube/details', remote: 'youtube/details', category: 'Social', name: 'YouTube details', cost: 1, desc: 'Public video metadata', params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'Public page / video URL')], run: details }
+];
