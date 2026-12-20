@@ -2,7 +2,7 @@
 // Flow:  analyzeV2 (video info + format keys `k`)  ->  convertV2 (vid + k  ->  direct `dlink`).
 // ONLY source (no yt-dlp, no mirrors, no backups) for /api/ytmp3, /api/ytmp4, /api/ytdl, /api/yt/mp3-dl, /api/yt/mp4-dl and /api/scraper/youtube/download.
 // Optional env: Y2MATE_HOSTS = comma separated mirrors, e.g. "https://www.y2mate.com,https://v48.www-y2mate.com" (tried in order).
-import { HttpError, fetchT, param } from '../system/util.js';
+import { HttpError, param } from '../system/util.js';
 import { UA } from './_web.js';
 import { ytId } from './download.js';
 
@@ -16,11 +16,16 @@ const headers = (host) => ({
 });
 
 async function post(host, path, body, ms = 20000) {
-  const r = await fetchT(host + path, { method: 'POST', headers: headers(host), body: new URLSearchParams(body) }, ms);
-  if (r.status === 403 || r.status === 429 || r.status === 503) throw new HttpError(503, `y2mate refused this server (${r.status}).`);
-  if (!r.ok) throw new HttpError(502, `y2mate answered ${r.status}.`);
+  let r;
+  try { r = await fetch(host + path, { method: 'POST', headers: headers(host), body: new URLSearchParams(body), signal: AbortSignal.timeout(ms) }); }
+  catch (e) {
+    const why = e?.name === 'TimeoutError' ? 'timeout' : (e?.cause?.code || e?.cause?.message || e?.message || 'network error');
+    throw new HttpError(502, `Could not reach ${host} (${why}). That y2mate domain may be down or blocking this server: set Y2MATE_HOSTS to a working y2mate domain.`);
+  }
+  if (r.status === 403 || r.status === 429 || r.status === 503) throw new HttpError(503, `y2mate (${host}) refused this server (${r.status}).`);
+  if (!r.ok) throw new HttpError(502, `y2mate (${host}) answered ${r.status}.`);
   const text = await r.text();
-  try { return JSON.parse(text); } catch { throw new HttpError(502, 'y2mate sent an unreadable answer (it may be showing a bot-check page).'); }
+  try { return JSON.parse(text); } catch { throw new HttpError(502, `y2mate (${host}) sent a non-JSON answer (bot-check page?): ${text.slice(0, 80).replace(/\s+/g, ' ')}`); }
 }
 
 const num = (s) => parseInt(String(s || '').replace(/\D/g, ''), 10) || 0;
@@ -39,7 +44,7 @@ export function shapeAnalyze(d, id) {
 }
 
 export async function y2Analyze(env, id) {
-  let last;
+  let last; const errs = [];
   for (const host of hostsOf(env)) {
     try {
       const d = await post(host, '/mates/analyzeV2/ajax', { k_query: 'https://www.youtube.com/watch?v=' + id, k_page: 'home', hl: 'en', q_auto: '0' });
@@ -47,9 +52,9 @@ export async function y2Analyze(env, id) {
       const info = shapeAnalyze(d, id);
       if (!info.mp4.length && !info.mp3.length) throw new HttpError(404, 'y2mate returned no formats for this video.');
       return { ...info, host };
-    } catch (e) { if (e?.status === 404) throw e; last = e; }
+    } catch (e) { if (e?.status === 404) throw e; last = e; errs.push(e.message); }
   }
-  throw last || new HttpError(502, 'y2mate is not reachable.');
+  throw new HttpError(last?.status || 502, errs.join(' | ') || 'y2mate is not reachable.');
 }
 
 export async function y2Convert(env, host, vid, k) {
@@ -57,9 +62,13 @@ export async function y2Convert(env, host, vid, k) {
   let last;
   for (const h of hs) {
     try {
-      const d = await post(h, '/mates/convertV2/ajax', { vid, k }, 40000);
-      if (d.status === 'ok' && d.dlink) return String(d.dlink);
-      last = new HttpError(502, d.mess || 'y2mate could not create the download link.');
+      for (const path of ['/mates/convertV2/index', '/mates/convertV2/ajax']) {
+        try {
+          const d = await post(h, path, { vid, k }, 40000);
+          if (d.status === 'ok' && d.dlink) return String(d.dlink);
+          last = new HttpError(502, d.mess || 'y2mate could not create the download link.');
+        } catch (e) { last = e; }
+      }
     } catch (e) { last = e; }
   }
   throw last;

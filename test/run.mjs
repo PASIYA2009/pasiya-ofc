@@ -230,7 +230,7 @@ r = await D('tiktok', 'https://www.tiktok.com/@u/video/1', '&type=audio'); ok('k
 r = await D('tiktok', 'https://www.tiktok.com/@u/video/bad'); ok('tiktok lookup refused -> 404', r.s === 404, r);
 r = await D('facebook', 'https://www.facebook.com/watch/?v=123'); ok('keyless facebook download (og:video)', r.s === 200 && r.b.result.download.url === 'https://cdn/fb.mp4', r);
 r = await D('instagram', 'https://www.instagram.com/reel/abc/'); ok('instagram login wall -> 404', r.s === 404, r);
-r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download = y2mate only (video)', r.s === 502 && /upstream/.test(r.b.error), r); // y2mate is not mocked here: must NOT fall back to other sources (see test/y2mate.mjs)
+r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download = y2mate only (video)', r.s === 502 && /y2mate/.test(r.b.error), r); // y2mate is not mocked here: must NOT fall back to other sources (see test/y2mate.mjs)
 r = await D('youtube', 'https://youtu.be/dQw4w9WgXcQ', '&type=audio'); ok('youtube download = y2mate only (audio)', r.s === 502, r);
 // (sign-in restriction test removed: the old YouTube player source is no longer used for downloads)
 r = await D('youtube', 'https://evil.example/watch?v=dQw4w9WgXcQ'); ok('download wrong host -> 400', r.s === 400, r);

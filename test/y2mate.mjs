@@ -8,7 +8,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.endsWith('/mates/analyzeV2/ajax')) return j({ status: 'ok', vid: 'dQw4w9WgXcQ', title: 'Test: Song?', links: {
     mp4: { 18: { q: '360p', size: '5 MB', k: 'mp4_360' }, 22: { q: '720p', size: '20 MB', k: 'mp4_720' }, 137: { q: '1080p', size: '50 MB', k: 'mp4_1080' } },
     mp3: { mp3128: { q: '128kbps', size: '3 MB', k: 'mp3_128' }, mp3320: { q: '320kbps', size: '8 MB', k: 'mp3_320' } } } });
-  if (url.endsWith('/mates/convertV2/ajax')) { const k = new URLSearchParams(body).get('k'); return j({ status: 'ok', dlink: 'https://cdn.example/' + k + '.file' }); }
+  if (url.includes('/mates/convertV2/')) { const k = new URLSearchParams(body).get('k'); return j({ status: 'ok', dlink: 'https://cdn.example/' + k + '.file' }); }
   return j({}, 403);
 };
 const ep = (p) => y2.find((x) => x.path === p);
