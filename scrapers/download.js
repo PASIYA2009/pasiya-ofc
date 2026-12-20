@@ -142,7 +142,11 @@ export async function youtube(p, env = {}) {
   if (direct) return direct;
   // YouTube refuses most datacenter servers (Vercel / Cloudflare): fall back to yt-dlp (run inside this function), then public mirrors.
   try { return await ytBackupDownload(env, id, type); }
-  catch (e) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message}`); }
+  catch (e) {
+    // last resort: y2mate (see y2mate.js)
+    try { const { y2Download } = await import('./y2mate.js'); const r = await y2Download(env, id, type, type === 'audio' ? parseInt(p.bitrate, 10) || 0 : 0); return { platform: r.platform, download: r.download, via: 'y2mate' }; }
+    catch (e2) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message} | y2mate: ${e2.message}`); }
+  }
 }
 
 const DL = (ex) => [param('url', ex, 'Public video link'), param('rightsConfirmed', 'true', 'Must be true: you own the media or have permission to download it'), param('type', 'video', 'video or audio', false)];

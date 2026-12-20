@@ -71,7 +71,12 @@ export async function ytDownload(p, env = {}) {
     const res = await youtube(p, env);
     return { platform: res.platform, download: res.download };
   }
-  const r = await ytQuality(p, env);
+  let r;
+  try { r = await ytQuality(p, env); }
+  catch (e) {
+    try { const { y2Download } = await import('./y2mate.js'); const y = await y2Download(env, ytId(p.url), 'video', want); return { platform: y.platform, download: y.download, via: 'y2mate' }; }
+    catch (e2) { throw new HttpError(e.status || 503, `${e.message} | y2mate: ${e2.message}`); }
+  }
   const pick = r.qualities.find((q) => q.height === want);
   if (!pick) throw new HttpError(404, `${want}p is not available for this video. Available: ${r.qualities.map((q) => q.quality).join(', ')}.`);
   const o = out('youtube', r.title, 'video', 'mp4', pick.url);

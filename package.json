@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/run.mjs && node test/comments.mjs"
+    "test": "node test/run.mjs && node test/comments.mjs && node test/y2mate.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

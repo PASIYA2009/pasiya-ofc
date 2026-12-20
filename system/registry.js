@@ -28,6 +28,7 @@ import apify from '../scrapers/apify.js';
 import sinhalasub from '../scrapers/sinhalasub.js';
 import cinesubz from '../scrapers/cinesubz.js';
 import ytQuality from '../scrapers/yt_quality.js';
+import y2mate from '../scrapers/y2mate.js';
 import moreSites from '../scrapers/more_sites.js';
 import waReact from '../scrapers/wa_react.js';
 
@@ -44,7 +45,7 @@ export const forward = (upstreamPath) => async (p, env) => {
 };
 
 // Order here = order of the categories in the dashboard.
-const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytQuality, moreSites, waReact].flat();
+const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytQuality, y2mate, moreSites, waReact].flat();
 
 export const ENDPOINTS = new Map(ALL.map((e) => {
   // YouTube APIs go to the separate Render server when YT_SERVER_URL + YT_SERVER_SECRET are set (see system/ytserver.js)
