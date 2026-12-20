@@ -142,11 +142,7 @@ export async function youtube(p, env = {}) {
   if (direct) return direct;
   // YouTube refuses most datacenter servers (Vercel / Cloudflare): fall back to yt-dlp (run inside this function), then public mirrors.
   try { return await ytBackupDownload(env, id, type); }
-  catch (e) {
-    // last resort: y2mate (see y2mate.js)
-    try { const { y2Download } = await import('./y2mate.js'); const r = await y2Download(env, id, type, type === 'audio' ? parseInt(p.bitrate, 10) || 0 : 0); return { platform: r.platform, download: r.download, via: 'y2mate' }; }
-    catch (e2) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message} | y2mate: ${e2.message}`); }
-  }
+  catch (e) { throw new HttpError(503, `${why?.message || 'YouTube refused this server.'} Backup: ${e.message}`); }
 }
 
 const DL = (ex) => [param('url', ex, 'Public video link'), param('rightsConfirmed', 'true', 'Must be true: you own the media or have permission to download it'), param('type', 'video', 'video or audio', false)];
@@ -154,7 +150,7 @@ const QUALITY = param('quality', '720', 'Optional: 144, 240, 360, 480, 720 or 10
 const dl = (site, name, ex, what, run) => ({ path: `/api/scraper/${site}/download`, remote: `${site}/download`, category: 'Social', name: `${name} download`, cost: 2, desc: `Download link for ${what}`, params: DL(ex), run });
 
 export default [
-  { ...dl('youtube', 'YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'a public video (video or audio, or a chosen quality)', (p, env) => import('./yt_quality.js').then((m) => m.ytDownload(p, env))), params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link'), param('type', 'video', 'video or audio', false), QUALITY] },
+  { ...dl('youtube', 'YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'a public video (video or audio, or a chosen quality)', (p, env) => import('./y2mate.js').then((m) => m.ytAny(p, env))), params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link'), param('type', 'video', 'video or audio', false), QUALITY] },
   dl('tiktok', 'TikTok', 'https://www.tiktok.com/@scout2015/video/6718335390845095173', 'a public TikTok video (video or audio)', tiktok),
   dl('facebook', 'Facebook', 'https://www.facebook.com/watch/?v=10153231379946729', 'a public Facebook video', social('facebook', 'Facebook', ['facebook.com', 'fb.watch'])),
   dl('instagram', 'Instagram', 'https://www.instagram.com/p/fA9uwTtkSN/', 'a public Instagram reel / video', social('instagram', 'Instagram', ['instagram.com']))

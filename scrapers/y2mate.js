@@ -1,6 +1,6 @@
 // YouTube MP3 / MP4 through y2mate (analyze -> convert). Pure fetch(), so it runs on Cloudflare Workers (no axios, no yt-dlp).
 // Flow:  analyzeV2 (video info + format keys `k`)  ->  convertV2 (vid + k  ->  direct `dlink`).
-// Used as (1) the main source of /api/ytmp3, /api/ytmp4, /api/ytdl and (2) an extra backup for /api/yt/mp3-dl, /api/yt/mp4-dl and /api/scraper/youtube/download.
+// ONLY source (no yt-dlp, no mirrors, no backups) for /api/ytmp3, /api/ytmp4, /api/ytdl, /api/yt/mp3-dl, /api/yt/mp4-dl and /api/scraper/youtube/download.
 // Optional env: Y2MATE_HOSTS = comma separated mirrors, e.g. "https://www.y2mate.com,https://v48.www-y2mate.com" (tried in order).
 import { HttpError, fetchT, param } from '../system/util.js';
 import { UA } from './_web.js';
@@ -94,27 +94,16 @@ export async function y2Download(env, id, type, want = 0) {
 
 const URL_P = param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link (watch / youtu.be / shorts)');
 
-async function ytmp3(p, env = {}) {
-  const id = ytId(p.url), want = num(p.bitrate || p.quality);
-  try { return await y2Download(env, id, 'audio', want); }
-  catch (e) {
-    if (e?.status === 404) throw e;
-    const { youtube } = await import('./download.js'); // built-in sources as backup
-    try { const r = await youtube({ ...p, type: 'audio' }, env); return { ...r, via: r.via || 'backup' }; }
-    catch (e2) { throw new HttpError(503, `y2mate: ${e.message} | backup: ${e2.message}`); }
-  }
+export async function ytmp3(p, env = {}) {
+  return y2Download(env, ytId(p.url), 'audio', num(p.bitrate || p.quality));
 }
 
-async function ytmp4(p, env = {}) {
-  const id = ytId(p.url), want = num(p.quality);
-  try { return await y2Download(env, id, 'video', want); }
-  catch (e) {
-    if (e?.status === 404) throw e;
-    const { ytDownload } = await import('./yt_quality.js');
-    try { const r = await ytDownload({ ...p, type: 'video' }, env); return { ...r, via: 'backup' }; }
-    catch (e2) { throw new HttpError(503, `y2mate: ${e.message} | backup: ${e2.message}`); }
-  }
+export async function ytmp4(p, env = {}) {
+  return y2Download(env, ytId(p.url), 'video', num(p.quality));
 }
+
+// youtube/download: type=audio -> mp3, otherwise mp4
+export const ytAny = (p, env = {}) => (p.type === 'audio' ? ytmp3(p, env) : ytmp4(p, env));
 
 // No type  -> list of every MP3 / MP4 format (title, thumbnail, sizes).  type=audio|video -> the final download link, same as /ytmp3 or /ytmp4.
 async function ytdl(p, env = {}) {

@@ -31,5 +31,11 @@ ok('ytdl type=audio', r.download.quality === '128kbps');
 // y2mate down -> backup chain gives a clear error
 globalThis.fetch = async () => j({}, 403);
 let e; try { await ep('/api/ytmp3').run({ url: 'https://youtu.be/aaaaaaaaaaa' }, {}); } catch (x) { e = x; }
-ok('everything blocked -> clear 503 mentioning y2mate', e?.status === 503 && /y2mate/.test(e.message));
+ok('y2mate blocked -> clear 503, no other source', e?.status === 503 && /y2mate/.test(e.message));
+const dl = (await import('../scrapers/download.js')).default[0], md = (await import('../scrapers/more_dl.js')).default;
+globalThis.fetch = async (input, init = {}) => { const url = String(input?.url || input); if (/youtube\.com|pipedapi|github/.test(url)) throw new Error('other source used: ' + url); return url.endsWith('analyzeV2/ajax') ? j({ status: 'ok', vid: 'dQw4w9WgXcQ', title: 'T', links: { mp4: { a: { q: '720p', k: 'v720' } }, mp3: { b: { q: '128kbps', k: 'a128' } } } }) : j({ status: 'ok', dlink: 'https://cdn/' + new URLSearchParams(init.body).get('k') }); };
+const run = (l, path) => l.find((x) => x.path === path).run;
+ok('/api/yt/mp4-dl uses y2mate only', (await run(md, '/api/yt/mp4-dl')({ url: U, quality: '720' }, {})).download.url === 'https://cdn/v720');
+ok('/api/yt/mp3-dl uses y2mate only', (await run(md, '/api/yt/mp3-dl')({ url: U }, {})).download.url === 'https://cdn/a128');
+ok('/api/scraper/youtube/download uses y2mate only', (await dl.run({ url: U, type: 'audio' }, {})).download.url === 'https://cdn/a128');
 process.exit(fail ? 1 : 0);
