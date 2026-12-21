@@ -4,7 +4,7 @@
 import { HttpError, fetchT, cached, param } from '../system/util.js';
 import { UA, safeUrl } from './_web.js';
 import { guard, tiktok, social } from './download.js';
-import { ytmList } from './ytmp3m.js';
+import { ytmp4 } from './ytapify.js';
 import { twitter } from './more_dl.js';
 
 const TIP = 'WhatsApp recompresses every video sent as "Video" or posted as a Status, which is why it turns blurry. '
@@ -19,8 +19,8 @@ const host = (raw) => { try { return new URL(String(raw || '').trim()).hostname.
 const on = (h, ...d) => d.some((x) => h === x || h.endsWith('.' + x));
 
 async function yt(p, env = {}) {
-  const { title, items } = await ytmList(p, env);
-  return pack('youtube', title, items.filter((x) => x.type === 'video').map((x) => ({ ...x, height: parseInt(x.quality, 10) || 0 })), { bestAudio: items.find((x) => x.type === 'audio') || null, via: 'ytmp3m' });
+  const { download: d } = await ytmp4({ ...p, quality: p.quality || '1080' }, env);
+  return pack('youtube', d.title, [{ quality: d.quality, height: parseInt(d.quality, 10) || 0, ext: 'mp4', hasAudio: true, url: d.url }], { via: 'apify' });
 }
 
 async function tt(p) {

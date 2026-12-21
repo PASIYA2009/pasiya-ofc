@@ -142,4 +142,5 @@ Import the repo in Vercel: Framework = Other, no build command, Output Directory
 (FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
 
 ## YouTube downloads
-All YouTube download APIs use **ytmp3m.yt only** (`scrapers/ytmp3m.js`), with no fallback. Optional env: `YTMP3M_API`. This replaces the older YouTube notes in this README.
+All YouTube download APIs use `scrapers/ytapify.js` (Apify actor `confidential_gnat/youtube-video-downloader`, paid per use). Set `APIFY_TOKEN` and redeploy.
+A slow download answers HTTP 202 with a job id: call again with the same parameters plus `&job=ID`. This replaces the older YouTube notes in this README.
