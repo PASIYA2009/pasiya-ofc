@@ -2,8 +2,7 @@
 // YouTube / TikTok / Facebook / Instagram reuse the same code as /api/scraper/<site>/download (so they share the same rightsConfirmed rule).
 import { HttpError, fetchT, cached, param } from '../system/util.js';
 import { UA, safeUrl, page, meta } from './_web.js';
-import { ytDownload } from './yt_quality.js';
-import { youtube, tiktok, social, ytId, guard, out } from './download.js';
+import { tiktok, social, ytId, guard, out } from './download.js';
 
 const RIGHTS = param('rightsConfirmed', 'true', 'Must be true: you own the media or have permission to download it');
 const withType = (fn, type) => (p) => fn({ ...p, type });

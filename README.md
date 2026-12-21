@@ -141,7 +141,5 @@ Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 Import the repo in Vercel: Framework = Other, no build command, Output Directory = `public` (already in vercel.json). Add the same variables in Vercel > Settings > Environment Variables
 (FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
 
-## YouTube downloads with yt-dlp (no cobalt)
-`/api/yt/mp4-dl`, `/api/yt/mp3-dl`, `/api/yt/quality`, `/api/yt/hd` and `/api/scraper/youtube/download` try YouTube's player API first; when YouTube refuses the server they run **yt-dlp** inside the Vercel function (`scrapers/ytdlp.js`). The Linux yt-dlp binary is downloaded from GitHub on the first call (kept in `/tmp`, always the newest release). Optional env vars: `YTDLP_PATH` (your own binary), `YTDLP_ARGS` (extra yt-dlp arguments). Works on Vercel (Node); not on Cloudflare Workers.
-
-**If YouTube asks yt-dlp to "confirm you're not a bot":** add `YOUTUBE_COOKIES_B64` (recommended) or `YOUTUBE_COOKIES` in Vercel > Settings > Environment Variables = the cookies.txt (Netscape format) of YOUR OWN YouTube account, then redeploy. Treat it like a password and never commit it. Use a secondary account (YouTube may flag accounts used for automated downloads). Export it the way yt-dlp's wiki says: open a private window, log in to YouTube, open youtube.com/robots.txt, export cookies for youtube.com with a "cookies.txt" extension, then close the window (so YouTube does not rotate them).
+## YouTube downloads
+All YouTube download APIs use **ytmp3m.yt only** (`scrapers/ytmp3m.js`), with no fallback. Optional env: `YTMP3M_API`. This replaces the older YouTube notes in this README.

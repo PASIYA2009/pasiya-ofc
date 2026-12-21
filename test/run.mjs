@@ -47,6 +47,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (m === 'PATCH') { db.set(decodeURIComponent(path.slice(1)), body.fields); return j({}); }
     if (m === 'POST') { const id = 'auto' + db.size; db.set(path.slice(1) + '/' + id, body.fields); return j({ name: 'x/' + id }); }
   }
+  if (url.includes('ytmp3m.yt')) return j({ title: 'YT', links: { mp4: { a: { q: '720p', ext: 'mp4', url: 'https://ytm/720' } }, mp3: { b: { q: '128kbps', ext: 'mp3', url: 'https://ytm/128' } } } });
   if (url.includes('scraper.example')) { SCRAPER_CALLS.push({ url, key: init.headers?.['x-api-key'], body: init.body }); return j({ success: true, platform: 'youtube', download: { filename: 'v.mp4', url: 'https://scraper.example/dl/tok', type: 'video', expiresInSec: 600 } }); }
   if (url.includes('drive.usercontent.google.com')) {
     if (url.includes('id=PRIVATEFILE')) return new Response('<html>Sign in accounts.google.com</html>', { headers: { 'content-type': 'text/html' } });
@@ -206,7 +207,7 @@ r = await call('/api/spin', { method: 'POST', ...auth }, user2); ok('spin twice 
 const fast = { ...env, RATE_LIMIT_PER_MIN: '1000' };
 const user3 = { ...user2, SCRAPER_URL: 'https://scraper.example', SCRAPER_SHARED_SECRET: 'sh-secret' };
 r = await call('/api/me', auth, user3); const cBefore = r.b.coins;
-r = await call(`/api/scraper/youtube/download?apikey=${KEY}&url=${encodeURIComponent('https://www.youtube.com/watch?v=v1')}&rightsConfirmed=true&type=audio`, {}, user3);
+r = await call(`/api/scraper/tiktok/download?apikey=${KEY}&url=${encodeURIComponent('https://www.tiktok.com/@u/video/1')}&rightsConfirmed=true&type=audio`, {}, user3);
 ok('download forwarded to the Node service', r.s === 200 && r.b.result.download.url === 'https://scraper.example/dl/tok', r);
 ok('forward used the shared secret + sent the options', SCRAPER_CALLS.at(-1)?.key === 'sh-secret' && JSON.parse(SCRAPER_CALLS.at(-1).body).rightsConfirmed === 'true' && JSON.parse(SCRAPER_CALLS.at(-1).body).type === 'audio', SCRAPER_CALLS.at(-1));
 r = await call('/api/me', auth, user3); ok('download costs 2 coins', r.b.coins === cBefore - 2, { cBefore, now: r.b.coins });
@@ -230,8 +231,8 @@ r = await D('tiktok', 'https://www.tiktok.com/@u/video/1', '&type=audio'); ok('k
 r = await D('tiktok', 'https://www.tiktok.com/@u/video/bad'); ok('tiktok lookup refused -> 404', r.s === 404, r);
 r = await D('facebook', 'https://www.facebook.com/watch/?v=123'); ok('keyless facebook download (og:video)', r.s === 200 && r.b.result.download.url === 'https://cdn/fb.mp4', r);
 r = await D('instagram', 'https://www.instagram.com/reel/abc/'); ok('instagram login wall -> 404', r.s === 404, r);
-r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download falls back to built-in (video)', r.s === 200 && r.b.result.via === 'built-in', r);
-r = await D('youtube', 'https://youtu.be/dQw4w9WgXcQ', '&type=audio'); ok('youtube download falls back to built-in (audio)', r.s === 200 && r.b.result.download.ext === 'm4a', r);
+r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download = ytmp3m (video)', r.s === 200 && r.b.result.download.url === 'https://ytm/720', r);
+r = await D('youtube', 'https://youtu.be/dQw4w9WgXcQ', '&type=audio'); ok('youtube download = ytmp3m (audio)', r.s === 200 && r.b.result.download.url === 'https://ytm/128', r);
 // (sign-in restriction test removed: the old YouTube player source is no longer used for downloads)
 r = await D('youtube', 'https://evil.example/watch?v=dQw4w9WgXcQ'); ok('download wrong host -> 400', r.s === 400, r);
 for (const dead of ['sinhalasub/search', 'sinhalasub/details', 'sinhalasub/direct']) { r = await call(`/api/scraper/${dead}?apikey=${KEY}&query=x`, {}, user3); ok(`legacy removed: ${dead} -> 404`, r.s === 404, r); }
@@ -373,7 +374,7 @@ r = await call('/api/config'); ok('config', r.b.signupCoins === 10 && r.b.adminC
   r = await G('/api/thenux-ai?prompt=hi'); ok('thenux-ai route is gone (404)', r.s === 404, r);
   r = await G('/api/video/hd?url=' + encodeURIComponent('https://youtu.be/dQw4w9WgXcQ')); ok('hd youtube works without rightsConfirmed', r.s === 200, r);
   r = await G('/api/video/hd?url=' + encodeURIComponent('https://www.facebook.com/watch/?v=123')); ok('hd facebook still needs rightsConfirmed', r.s === 400, r);
-  r = await G('/api/video/hd?rightsConfirmed=true&url=' + encodeURIComponent('https://youtu.be/dQw4w9WgXcQ')); ok('hd youtube: best link + whatsapp tip + audio', r.s === 200 && r.b.result.best.url === 'https://gv/18' && /DOCUMENT/.test(r.b.result.whatsappTip) && r.b.result.bestAudio?.url === 'https://gv/140', r);
+  r = await G('/api/video/hd?rightsConfirmed=true&url=' + encodeURIComponent('https://youtu.be/dQw4w9WgXcQ')); ok('hd youtube: best link + whatsapp tip + audio', r.s === 200 && r.b.result.best.url === 'https://ytm/720' && /DOCUMENT/.test(r.b.result.whatsappTip) && r.b.result.bestAudio?.url === 'https://ytm/128', r);
   r = await G('/api/video/hd?rightsConfirmed=true&url=' + encodeURIComponent('https://www.facebook.com/watch/?v=123')); ok('hd facebook falls back to public file', r.s === 200 && r.b.result.best.url === 'https://cdn/fb.mp4', r);
   r = await G('/api/video/hd?rightsConfirmed=true&url=' + encodeURIComponent('https://x.com/user/status/1234567')); ok('hd twitter picks highest quality', r.s === 200 && r.b.result.best.quality === '1280p', r);
   r = await G('/api/video/hd?rightsConfirmed=true&url=' + encodeURIComponent('https://evil.example/v')); ok('hd rejects unsupported site', r.s === 400, r);
