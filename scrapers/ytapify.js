@@ -6,7 +6,22 @@ import { ytId } from './download.js';
 
 const ACTOR = 'confidential_gnat~youtube-video-downloader';
 const HEIGHTS = [360, 480, 720, 1080];
-const running = new Map(); // same request on the same instance reuses its run
+const running = new Map(); // fast path: same request on the same instance reuses its run
+const KEEP_MS = 20 * 3600_000; // retentionDays is 1, so a finished file stays valid ~20h
+let storeId = null;
+
+// Serverless instances do NOT share memory, so "which run belongs to this video" is also kept in a tiny Apify
+// key-value store. Without this every retry started a NEW run (new credits, queued behind the old one, 202 again).
+async function kv(env, op, key, value) {
+  try {
+    if (!storeId) storeId = (await api(env, 'key-value-stores?name=pasiya-yt-jobs', { method: 'POST' })).data.id;
+    const url = `https://api.apify.com/v2/key-value-stores/${storeId}/records/${key}`;
+    const h = { 'Content-Type': 'application/json', Authorization: `Bearer ${env.APIFY_TOKEN}` };
+    if (op === 'put') { await fetchT(url, { method: 'PUT', headers: h, body: JSON.stringify(value) }, 8000); return null; }
+    const r = await fetchT(url, { headers: h }, 8000);
+    return r.ok ? await r.json().catch(() => null) : null;
+  } catch { return null; } // the store is only an optimisation, never fail the request because of it
+}
 const num = (s) => parseInt(String(s || '').replace(/\D/g, ''), 10) || 0;
 
 async function api(env, path, init = {}) {
@@ -24,19 +39,30 @@ async function fetchVideo(p, env, type, want) {
   const quality = String([...HEIGHTS].reverse().find((h) => h <= (want || 720)) || HEIGHTS[0]);
   const key = `${id}:${format}:${quality}`;
   if (p.job && !/^[A-Za-z0-9]{8,30}$/.test(p.job)) throw new HttpError(400, 'Bad job id.');
-  const known = p.job || running.get(key);
+  const kvKey = key.replace(/:/g, '_');
+  const start = async () => (await api(env, `acts/${env.YT_APIFY_ACTOR || ACTOR}/runs?waitForFinish=25&timeout=240`, {
+    method: 'POST',
+    body: JSON.stringify({ videoIds: [id], startUrls: [], format, quality, maxDurationMinutes: 30, maxFileSizeMb: 300, cacheProjectName: 'pasiya-yt', retentionDays: 1 })
+  })).data;
 
-  const { data: run } = known
-    ? await api(env, `actor-runs/${known}?waitForFinish=25`)
-    : await api(env, `acts/${env.YT_APIFY_ACTOR || ACTOR}/runs?waitForFinish=25&timeout=240`, {
-      method: 'POST',
-      body: JSON.stringify({ videoIds: [id], startUrls: [], format, quality, maxDurationMinutes: 30, maxFileSizeMb: 300, cacheProjectName: 'pasiya-yt', retentionDays: 1 })
-    });
+  let run;
+  if (p.job) {
+    run = (await api(env, `actor-runs/${p.job}?waitForFinish=25`)).data;
+  } else {
+    const known = running.get(key) || (await kv(env, 'get', kvKey))?.run;
+    if (known) {
+      run = (await api(env, `actor-runs/${known}?waitForFinish=25`).catch(() => ({ data: null }))).data;
+      const dead = !run || ['FAILED', 'ABORTED', 'TIMED-OUT'].includes(run.status);
+      const old = run?.status === 'SUCCEEDED' && Date.now() - Date.parse(run.finishedAt || 0) > KEEP_MS;
+      if (dead || old) run = null; // unusable earlier run: start a fresh one
+    }
+    if (!run) { run = await start(); await kv(env, 'put', kvKey, { run: run.id, t: Date.now() }); }
+  }
 
   if (run.status === 'READY' || run.status === 'RUNNING') {
     running.set(key, run.id);
     if (running.size > 200) running.delete(running.keys().next().value);
-    throw new HttpError(202, `Still preparing. Call again in 20 seconds with &job=${run.id}`);
+    throw new HttpError(202, `Still preparing. Call again in 20 seconds with &job=${run.id}`, { status: 'preparing', job: run.id, retryAfter: 20 });
   }
   running.delete(key);
   if (run.status !== 'SUCCEEDED') throw new HttpError(502, `Download run ${String(run.status).toLowerCase()}. Try again.`);

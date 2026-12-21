@@ -1,6 +1,6 @@
 // Shared helpers for the whole project (system + scrapers). Dependency-free.
 export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }
 }
 
 export const CREATOR = 'Pasidu Eshan';

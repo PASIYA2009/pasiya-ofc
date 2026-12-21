@@ -166,7 +166,7 @@ export async function serve(req, env, def) {
   } catch (e) {
     status = e instanceof HttpError ? e.status : 500;
     if (!(e instanceof HttpError)) console.error(def.path, e?.stack || e);
-    body = { creator: CREATOR, success: false, website: url.origin, error: e instanceof HttpError ? e.message : 'Internal error. Try again.' };
+    body = { creator: CREATOR, success: false, website: url.origin, error: e instanceof HttpError ? e.message : 'Internal error. Try again.', ...(e instanceof HttpError ? e.extra : null) };
     if (paid > 0) { await refundCoins(env, who.u.uid, paid); paid = 0; } // the call failed -> give the coins back
   }
   const ms = Date.now() - t0;
@@ -176,7 +176,7 @@ export async function serve(req, env, def) {
     const b = body.result;
     return new Response(b.__binary, { status: 200, headers: { 'Content-Type': b.contentType || 'application/octet-stream', 'Content-Disposition': `attachment; filename="${String(b.filename || 'download').replace(/[^\w.-]/g, '_')}"`, 'Cache-Control': 'no-store', ...CORS, 'X-Response-Time': ms + 'ms' } });
   }
-  return json(body, status, { 'X-Response-Time': ms + 'ms' });
+  return json(body, status, { 'X-Response-Time': ms + 'ms', ...(body.retryAfter ? { 'Retry-After': String(body.retryAfter) } : null) });
 }
 
 // ---- public live stats ----
