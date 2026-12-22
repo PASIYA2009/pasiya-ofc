@@ -185,6 +185,53 @@ function linksFrom(html, base) {
   }
   return [...unique.values()];
 }
+function isCineSubzDownloadPage(url) {
+  try { return isCineSubzUrl(url) && /\/zt-links\//i.test(new URL(url).pathname); } catch { return false; }
+}
+function mediaUrlsFromText(value, base) {
+  const text = String(value || '').replace(/\\u0026/gi, '&').replace(/\\\//g, '/').replace(/&amp;/g, '&').replace(/\\x3a/gi, ':').replace(/\\x2f/gi, '/');
+  const found = [];
+  const re = /https?:\\?\/\\?\/[^\s"'<>\\]+?\.(?:mp4|mkv|avi|mov|m4v|webm)(?:\?[^\s"'<>\\]*)?/gi;
+  for (const match of text.matchAll(re)) {
+    const url = absoluteUrl(match[0].replace(/\\\//g, '/'), base);
+    if (url && MEDIA_EXT.test(url)) found.push(url);
+  }
+  return [...new Set(found)];
+}
+async function downloadPageDetails(url) {
+  if (!isCineSubzDownloadPage(url)) throw new HttpError(400, 'Provide a CineSubz /zt-links/ download page URL.');
+  const { html, finalUrl } = await getHtml(url);
+  let links = linksFrom(html, finalUrl);
+  // Some public download pages expose the final MP4 URL in inline scripts or
+  // same-site JavaScript files. Read those public assets without executing JS.
+  const scriptBodies = [...String(html).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const scriptUrls = [];
+  for (const m of String(html).matchAll(/<script\b[^>]*>/gi)) {
+    const a = attrs(m[0]);
+    if (a.src) {
+      const u = absoluteUrl(a.src, finalUrl);
+      if (u && new URL(u).origin === new URL(finalUrl).origin) scriptUrls.push(u);
+    }
+  }
+  const sources = scriptBodies.map((m) => m[2]);
+  for (const scriptUrl of [...new Set(scriptUrls)].slice(0, 8)) {
+    try {
+      const response = await fetchT(scriptUrl, { headers: HEADERS, redirect: 'follow' }, 9000);
+      if (response.ok) sources.push(await response.text());
+      else try { await response.body?.cancel(); } catch {}
+    } catch {}
+  }
+  const discovered = [...mediaUrlsFromText(html, finalUrl), ...sources.flatMap((x) => mediaUrlsFromText(x, finalUrl))];
+  for (const mediaUrl of [...new Set(discovered)]) {
+    if (!links.some((x) => x.url === mediaUrl)) links.push({
+      label: 'Direct video file', url: mediaUrl, quality: null, size: null,
+      server: new URL(mediaUrl).hostname, linkType: 'direct-file',
+      downloadPage: finalUrl, isDirect: true, requiresBrowser: false
+    });
+  }
+  return { url: finalUrl, title: getTitle(html), downloadLinks: links,
+    directLinks: links.filter((x) => x.isDirect), requiresBrowser: !links.some((x) => x.isDirect) };
+}
 function pageGenres(html, base) {
   return [...new Map(extractAnchors(html, base).filter((a) => /\/genre\//i.test(new URL(a.url).pathname)).map((a) => [a.url, { name: a.text, url: a.url }])).values()];
 }
@@ -245,20 +292,54 @@ async function episode(p) {
   return { success: true, site: 'CineSubz', result: { ...result, type: 'episode', downloadLinks: result.downloadLinks } };
 }
 async function driveServers(p) {
-  const result = await detailsFor(p.url, null);
-  const options = result.downloadLinks.map((x) => ({
-    ...x,
-    status: x.requiresBrowser ? 'download-page' : (x.isDirect ? 'direct' : 'external'),
-    note: x.requiresBrowser ? 'CineSubz intermediate page; browser JavaScript is required before the destination server is exposed.' : null
-  }));
-  const driveLinks = options.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`));
-  const downloadPages = options.filter((x) => x.requiresBrowser);
+  const inputUrl = absoluteUrl(p.url || p.link || '');
+  if (!inputUrl || !safePublicUrl(inputUrl)) throw new HttpError(400, 'Provide a valid public CineSubz or direct media URL.');
+  if (MEDIA_EXT.test(inputUrl)) {
+    const direct = { label: 'Direct video file', url: inputUrl, quality: p.quality || null,
+      size: null, server: new URL(inputUrl).hostname, linkType: 'direct-file',
+      isDirect: true, requiresBrowser: false, status: 'direct' };
+    return { success: true, site: 'CineSubz', page: inputUrl, count: 1,
+      servers: [direct], driveServerCount: 1, driveServers: [direct],
+      directCount: 1, directLinks: [direct], downloadPageCount: 0, downloadPages: [],
+      directDriveLinksAvailable: true, requiresBrowser: false, note: null };
+  }
+  if (!isCineSubzUrl(inputUrl)) throw new HttpError(400, 'Provide a CineSubz movie, episode, or /zt-links/ URL.');
+  let page, options, downloadPages = [];
+  if (isCineSubzDownloadPage(inputUrl)) {
+    page = await downloadPageDetails(inputUrl);
+    options = page.downloadLinks;
+    if (page.requiresBrowser) downloadPages.push({ label: page.title || 'CineSubz download page', url: page.url, quality: p.quality || null, size: null, requiresBrowser: true, status: 'download-page' });
+  } else {
+    const result = await detailsFor(inputUrl, null);
+    page = result;
+    options = [];
+    for (const item of result.downloadLinks) {
+      if (item.requiresBrowser && isCineSubzDownloadPage(item.url)) {
+        downloadPages.push({ ...item, status: 'download-page', note: 'Quality-specific CineSubz intermediate page.' });
+        try {
+          const gate = await downloadPageDetails(item.url);
+          const resolved = gate.downloadLinks.map((link) => ({ ...link,
+            quality: link.quality || item.quality, size: link.size || item.size,
+            sourcePage: item.url, status: link.isDirect ? 'direct' : 'download-page'
+          }));
+          options.push(...resolved);
+          if (!resolved.length) options.push({ ...item, status: 'download-page', note: 'The page did not expose a public MP4 URL to the server.' });
+        } catch { options.push({ ...item, status: 'download-page', note: 'Could not inspect this quality page from the server.' }); }
+      } else options.push({ ...item, status: item.isDirect ? 'direct' : 'external' });
+    }
+  }
+  const driveLinks = options.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`) || (MEDIA_EXT.test(x.url) && !isCineSubzUrl(x.url)));
+  const directLinks = options.filter((x) => x.isDirect || MEDIA_EXT.test(x.url));
+  if (!downloadPages.length) downloadPages = options.filter((x) => x.requiresBrowser || isCineSubzDownloadPage(x.url));
   return {
-    success: true, site: 'CineSubz', page: result.url,
+    success: true, site: 'CineSubz', page: page.url,
     count: driveLinks.length, servers: driveLinks,
     driveServerCount: driveLinks.length, driveServers: driveLinks,
+    directCount: directLinks.length, directLinks,
     downloadPageCount: downloadPages.length, downloadPages,
-    directDriveLinksAvailable: driveLinks.some((x) => x.isDirect)
+    directDriveLinksAvailable: driveLinks.some((x) => x.isDirect),
+    requiresBrowser: page.requiresBrowser === true,
+    note: page.requiresBrowser ? 'The download page did not expose a public MP4 URL to the server. Use the quality page in a normal browser, then submit its final .mp4 URL to Direct Download.' : null
   };
 }
 
@@ -301,6 +382,24 @@ async function inspectPublicUrl(raw, depth = 0) {
 async function resolveDirect(p) {
   const raw = String(p.url || p.link || '').trim(), url = absoluteUrl(raw);
   if (!url || !safePublicUrl(url)) throw new HttpError(400, 'A valid public HTTP/HTTPS link is required.');
+  // A supplied final MP4 URL is already the direct-download destination.
+  if (MEDIA_EXT.test(url)) return { success: true, site: 'CineSubz', result: {
+    page: url, directDownload: url, downloadUrl: url, filename: null,
+    contentType: null, isDirect: true, status: 'direct', quality: p.quality || null,
+    server: new URL(url).hostname
+  } };
+  // Resolve one quality-specific CineSubz intermediate page when its public
+  // HTML or same-origin scripts expose a final media URL.
+  if (isCineSubzDownloadPage(url)) {
+    const page = await downloadPageDetails(url);
+    const direct = page.directLinks[0];
+    if (!direct) throw new HttpError(404, 'The CineSubz page is a JavaScript download gate and did not expose a public MP4 URL to the server. Open it in a browser, then submit the final .mp4 URL to this endpoint.');
+    return { success: true, site: 'CineSubz', result: {
+      page: url, directDownload: direct.url, downloadUrl: direct.url,
+      filename: null, contentType: null, isDirect: true, status: 'direct',
+      quality: direct.quality || p.quality || null, server: direct.server || new URL(direct.url).hostname
+    } };
+  }
   // If a movie/episode page is supplied, resolve each labelled quality
   // independently instead of collapsing all releases into one result.
   if (isCineSubzUrl(url) && isMediaPage(url) && !/\/zt-links\//i.test(new URL(url).pathname)) {
@@ -311,7 +410,14 @@ async function resolveDirect(p) {
     if (!options.length) throw new HttpError(404, wanted ? `No download option found for quality ${p.quality}.` : 'No public download options were found on this page.');
     const results = [];
     for (const option of options) {
-      const direct = await inspectPublicUrl(option.url);
+      let direct = null;
+      if (option.requiresBrowser && isCineSubzDownloadPage(option.url)) {
+        try {
+          const gate = await downloadPageDetails(option.url);
+          const match = gate.directLinks.find((x) => !wanted || String(x.quality || option.quality || '').toLowerCase() === wanted || String(x.label || '').toLowerCase().includes(wanted));
+          if (match) direct = { url: match.url, filename: null, contentType: null, sourcePage: option.url };
+        } catch {}
+      } else direct = await inspectPublicUrl(option.url);
       results.push({
         ...option,
         directDownload: direct?.url || null,
@@ -321,7 +427,7 @@ async function resolveDirect(p) {
         isDirect: !!direct,
         status: direct ? 'direct' : (option.requiresBrowser ? 'requires-browser' : 'unresolved'),
         sourcePage: direct?.sourcePage || null,
-        note: direct ? null : 'The public page did not expose a direct file URL. Open the download page in a normal browser; JavaScript, sign-in, CAPTCHA, or manual confirmation may be required.'
+        note: direct ? null : 'The public page did not expose a direct file URL. Open the quality-specific page in a browser; JavaScript, sign-in, CAPTCHA, or manual confirmation may be required.'
       });
     }
     const directResults = results.filter((x) => x.isDirect);
@@ -333,7 +439,7 @@ async function resolveDirect(p) {
 }
 async function driveToDirect(p) {
   const raw = String(p.url || p.link || '').trim();
-  if (!/drive\.google\.com|drive\.usercontent\.google\.com/i.test(raw)) throw new HttpError(400, 'Provide a public Google Drive file URL.');
+  if (!/drive\.google\.com|drive\.usercontent\.google\.com/i.test(raw) && !MEDIA_EXT.test(raw)) throw new HttpError(400, 'Provide a public Google Drive file URL or a final direct media URL.');
   return resolveDirect(p);
 }
 
@@ -345,8 +451,8 @@ export default [
   { path: '/api/cinesubz/tvshow-search', category: 'Movie', name: 'CineSubz TV Show Search', cost: 1, isNew: true, desc: 'Search CineSubz TV shows', params: [param('q','Wednesday','TV show title'),param('limit','12','Maximum results',false)], run: tvSearch },
   { path: '/api/cinesubz/tvshow-info', category: 'Movie', name: 'CineSubz TV Show Info', cost: 1, isNew: true, desc: 'TV show information, seasons and episode page links', params: [param('url','https://cinesubz.net/tv-show-page/','TV show page URL')], run: tvInfo },
   { path: '/api/cinesubz/episode', category: 'Movie', name: 'CineSubz Episode', cost: 1, isNew: true, desc: 'Episode details and public download links', params: [param('url','https://cinesubz.net/episode-page/','Episode page URL')], run: episode },
-  { path: '/api/cinesubz/dl-drive-server', category: 'Movie', name: 'CineSubz DL Drive Server', cost: 1, isNew: true, desc: 'Extract public Google Drive server links from a title or episode page', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie / episode page URL')], run: driveServers },
-  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a publicly accessible download page to a direct file URL', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie / episode page or download page URL'),param('quality','720p','Optional quality filter',false)], run: resolveDirect },
+  { path: '/api/cinesubz/dl-drive-server', category: 'Movie', name: 'CineSubz DL Drive Server', cost: 1, isNew: true, desc: 'Extract quality-specific server pages and publicly exposed direct media URLs', params: [param('url','https://cinesubz.net/zt-links/pd6mk78ecv/','CineSubz quality-specific download page or movie / episode page URL')], run: driveServers },
+  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a CineSubz quality page or return a supplied final MP4 URL as a direct download', params: [param('url','https://cinesubz.net/zt-links/pd6mk78ecv/','CineSubz quality download page or final MP4 URL'),param('quality','720p','Optional quality filter',false)], run: resolveDirect },
   { path: '/api/cinesubz/dl-drive-to-direct', category: 'Movie', name: 'CineSubz DL Drive To Direct', cost: 1, isNew: true, desc: 'Resolve a publicly shared Google Drive file to a direct download URL', params: [param('url','https://drive.google.com/file/d/FILE_ID/view','Public Google Drive file URL')], run: driveToDirect },
   // Backward-compatible aliases for the first integration.
   { path: '/api/cinesubz/details', category: 'Movie', name: 'CineSubz Details (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for movie details', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie page URL')], run: movieDetails },
