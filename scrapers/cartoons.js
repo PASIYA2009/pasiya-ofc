@@ -119,7 +119,8 @@ export function parseDetails(html, url) {
   }
   const info = {};
   for (const m of body.matchAll(/<(?:li|p|strong|b|span|td)\b[^>]*>\s*(?:<strong>|<b>)?\s*(Language|Year|Genre|Quality|Duration|Episodes?|Size|Subtitles?|Audio|Release Date|Rating)\s*:?\s*(?:<\/strong>|<\/b>)?\s*:?\s*([^<]{1,80})/gi)) info[m[1].toLowerCase()] = text(m[2]).replace(/^[:\s-]+/, '');
-  return { title, url, poster: abs(meta(html, 'og:image') || meta(html, 'twitter:image'), url) || imgOf(body, url), description, categories: tags.slice(0, 12), info, episodes: episodes.slice(0, 100), downloadLinks: findLinks(html, url).slice(0, 40) };
+  const postId = postIdOf(html), episodeCount = Number(text(html).match(/(\d{1,4})\s*episodes?\b/i)?.[1]) || null;
+  return { title, url, postId: postId ? Number(postId) : null, episodeCount, poster: abs(meta(html, 'og:image') || meta(html, 'twitter:image'), url) || imgOf(body, url), description, categories: tags.slice(0, 12), info, episodes: episodes.slice(0, 100), downloadLinks: findLinks(html, url).slice(0, 40) };
 }
 
 async function details(p) {
@@ -128,6 +129,50 @@ async function details(p) {
   const d = parseDetails(html, final);
   if (!d.title) throw new HttpError(404, 'No cartoon page was found at that address.');
   return { site: 'cartoons.lk', ...d };
+}
+
+// ---------- dynamic links (the site's own Download button) ----------
+// The Download button calls WordPress admin-ajax (action=get_movie_link) -> /dl/<hash> -> JSON with the real file URL.
+const firstMatch = (html, res) => { for (const re of res) { const m = html.match(re); if (m) return m[1]; } return null; };
+export const nonceOf = (html) => firstMatch(html, [/["']nonce["']\s*:\s*["']([a-f0-9]{8,12})["']/i, /\bnonce\s*[=:]\s*["']([a-f0-9]{8,12})["']/i, /data-nonce=["']([a-f0-9]{8,12})["']/i, /[\w]*nonce[\w]*["']?\s*[:=]\s*["']([a-f0-9]{8,12})["']/i]);
+export const postIdOf = (html) => firstMatch(html, [/\bpostid-(\d+)/, /["']post_?id["']\s*:\s*["']?(\d+)/i, /data-post-?id=["'](\d+)/i, /rel=["']shortlink["'][^>]*\?p=(\d+)/i, /[?&]p=(\d+)["']/]);
+
+async function followDl(u, page) {
+  for (let i = 0; i < 4; i++) {
+    const r = await fetchT(u, { headers: { ...HEADERS, Accept: 'application/json, */*', Referer: page, Origin: BASE }, redirect: 'manual' }, 12000);
+    const loc = r.headers.get('location');
+    let next = r.status >= 300 && r.status < 400 && loc ? abs(loc, u) : null;
+    if (!next) {
+      const body = await r.text();
+      try { const j = JSON.parse(body); next = abs(j.url || j.data?.url || j.link || j.data?.link, u); } catch { next = abs(body.match(/https?:\/\/[^\s"'<>\\]+/)?.[0]?.replace(/\\\//g, '/'), u); }
+    }
+    if (!next) throw new HttpError(502, 'The site did not return a file link.');
+    if (!(isSite(next) && /\/dl\//.test(next))) return next; // not another hop: this is the file
+    u = next;
+  }
+  throw new HttpError(502, 'Too many link hops.');
+}
+
+async function dynamicLinks(html, page, p) {
+  const nonce = nonceOf(html), postId = postIdOf(html);
+  if (!nonce || !postId) throw new HttpError(404, `no ${!nonce ? 'nonce' : 'post id'} in the page`);
+  const type = ['movie', 'episode'].includes(p.type) ? p.type : 'episode';
+  const ep = Math.max(1, Math.min(500, parseInt(p.episode, 10) || 1)) - 1;
+  const out = [];
+  for (let li = 0; li < 4; li++) {
+    const body = new URLSearchParams({ action: 'get_movie_link', nonce, post_id: postId, type, action_type: 'download', episode_index: String(ep), link_index: String(li) });
+    const r = await fetchT(`${BASE}/wp-admin/admin-ajax.php`, { method: 'POST', headers: { ...HEADERS, 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json, */*', Origin: BASE, Referer: page }, body }, 12000);
+    const j = await r.json().catch(() => null);
+    if (!j?.success || !j.data?.url) { if (li === 0) throw new HttpError(404, typeof j?.data === 'string' ? j.data : j?.data?.message || `site answered HTTP ${r.status} for episode ${ep + 1}`); break; }
+    const provider = String(j.data.provider || '');
+    if (/telegram/i.test(provider)) continue;
+    let url;
+    try { url = abs(j.data.url) && isSite(j.data.url) ? await followDl(j.data.url, page) : j.data.url; } catch (e) { if (li === 0) throw e; continue; }
+    if (!url || hostName(url) === 'Telegram') continue;
+    const drive = hostName(url) === 'Google Drive';
+    out.push({ label: drive ? 'Google Drive' : 'Direct Download', provider: provider || null, url, host: drive ? 'Google Drive' : new URL(url).hostname, direct: !drive, ...(driveDirect(url) ? { directUrl: driveDirect(url) } : null), ...(drive ? null : { temporary: true }), episode: ep + 1 });
+  }
+  return out;
 }
 
 // ---------- download ----------
@@ -175,19 +220,22 @@ async function download(p) {
     if (!/html/i.test(ct)) links = [{ label: 'File', url: raw, host: 'cartoons.lk', direct: true, contentType: ct, size: Number(r.headers.get('content-length')) || null }];
     else {
       const html = await r.text();
-      const hadTelegram = /t\.me\/|telegram\./i.test(html);
-      links = (await Promise.all(findLinks(html, raw, all).slice(0, 12).map(hop))).filter(Boolean);
-      links = [...new Map(links.map((l) => [l.url, l])).values()];
-      if (!links.length) throw new HttpError(404, hadTelegram ? 'This page only has Telegram links. No Google Drive or direct download link was found.' : 'No Google Drive or direct download link was found on that page (it may need JavaScript, a login or a captcha).');
+      let ajaxErr = null;
+      try { const dyn = await dynamicLinks(html, raw, p); if (dyn.length) links = dyn; } catch (e) { ajaxErr = e?.message || 'failed'; }
+      if (!links) {
+        const hadTelegram = /t\.me\/|telegram\./i.test(html);
+        links = (await Promise.all(findLinks(html, raw, all).slice(0, 12).map(hop))).filter(Boolean);
+        links = [...new Map(links.map((l) => [l.url, l])).values()];
+        if (!links.length) throw new HttpError(404, (hadTelegram ? 'This page only has Telegram links. No Google Drive or direct download link was found.' : 'No Google Drive or direct download link was found on that page.') + (ajaxErr ? ` (download-button lookup: ${ajaxErr})` : ''));
+      }
     }
   }
   links = await Promise.all(links.slice(0, 6).map(checkDrive));
-  links.sort((a, b) => Number(!!b.working) - Number(!!a.working) || Number(b.direct) - Number(a.direct));
   return { site: 'cartoons.lk', source: raw, count: links.length, links };
 }
 
 export default [
   { path: '/api/cartoons/search', category: 'Cartoons', name: 'Cartoons.lk Search', cost: 1, isNew: true, desc: 'Search cartoons on cartoons.lk (title, page link, poster)', params: [param('q', 'Ben 10', 'Cartoon name'), param('limit', '12', 'Max results (1-30)', false), param('page', '1', 'Result page', false)], run: search },
   { path: '/api/cartoons/details', category: 'Cartoons', name: 'Cartoons.lk Details', cost: 1, isNew: true, desc: 'Title, poster, description, categories, episodes and download links of one cartoons.lk page', params: [param('url', 'https://cartoons.lk/ben-10/', 'cartoons.lk page link (from search)')], run: details },
-  { path: '/api/cartoons/download', category: 'Cartoons', name: 'Cartoons.lk Download', cost: 1, isNew: true, desc: 'Google Drive direct-download links and direct file links from a cartoons.lk page (Telegram links are skipped)', params: [param('url', 'https://cartoons.lk/ben-10-episode-1/', 'cartoons.lk episode page or download-button link'), param('all', '', '1 = also list MEGA, MediaFire etc. (Telegram is never listed)', false)], run: download }
+  { path: '/api/cartoons/download', category: 'Cartoons', name: 'Cartoons.lk Download', cost: 1, isNew: true, desc: 'Google Drive direct-download links and direct file links from a cartoons.lk page (Telegram links are skipped)', params: [param('url', 'https://cartoons.lk/ben-10-episode-1/', 'cartoons.lk episode page or download-button link'), param('episode', '1', 'Episode number (1 = first)', false), param('all', '', '1 = also list MEGA, MediaFire etc. (Telegram is never listed)', false)], run: download }
 ];
