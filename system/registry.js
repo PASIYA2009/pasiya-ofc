@@ -31,6 +31,7 @@ import moreSites from '../scrapers/more_sites.js';
 import waReact from '../scrapers/wa_react.js';
 import cartoons from '../scrapers/cartoons.js';
 import nic from '../scrapers/nic.js';
+import pornhub from '../scrapers/pornhub.js';
 
 // Forwards to the separate Node/yt-dlp service. The shared secret never leaves the server.
 export const forward = (upstreamPath) => async (p, env) => {
@@ -45,7 +46,7 @@ export const forward = (upstreamPath) => async (p, env) => {
 };
 
 // Order here = order of the categories in the dashboard.
-const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytapify, moreSites, waReact, cartoons, nic].flat();
+const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytapify, moreSites, waReact, cartoons, nic, pornhub].flat();
 
 export const ENDPOINTS = new Map(ALL.map((e) => {
   if (!e.remote) return [e.path, e];
