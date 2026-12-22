@@ -68,56 +68,76 @@ function excludedPath(url) {
   const p = new URL(url).pathname.toLowerCase();
   return /^\/(?:wp-admin|wp-json|wp-content|wp-includes|category|tag|genre|page|author|search|feed|watch|links?)(?:\/|$)/.test(p) || p === '/';
 }
-function isMediaPage(url) { return isCineSubzUrl(url) && !excludedPath(url); }
+function isMediaPage(url) {
+  if (!isCineSubzUrl(url)) return false;
+  const path = new URL(url).pathname.toLowerCase();
+  if (/^\/(?:movies|movie|tv-shows|tvshow|series)\//.test(path)) return true;
+  return !excludedPath(url);
+}
 function parseCards(html, base, defaultType = 'movie') {
-  const results = [], seen = new Set();
-  const blocks = [];
-  // Prefer article boundaries: they remain reliable even when cards contain nested divs.
+  const results = [], seen = new Set(), blocks = [];
   for (const m of String(html).matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/gi)) blocks.push(m[0]);
-  if (!blocks.length) {
-    const blockRe = /<(div|li)\b([^>]*(?:class|id)\s*=\s*(?:"[^"]*(?:item|result|movie|post|search|film|serie|tv)[^"]*"|'[^']*(?:item|result|movie|post|search|film|serie|tv)[^']*')[^>]*)>([\s\S]*?)<\/\1>/gi;
-    for (const m of html.matchAll(blockRe)) blocks.push(m[0]);
-  }
-  // A result may use a theme-specific card class or a plain linked poster.
+  const cardRe = /<(div|li)\b([^>]*(?:class|id)\s*=\s*(?:"[^"]*(?:item|result|movie|post|film|serie|tv|search)[^"]*"|'[^']*(?:item|result|movie|post|film|serie|tv|search)[^']*')[^>]*)>([\s\S]*?)<\/\1>/gi;
+  for (const m of String(html).matchAll(cardRe)) blocks.push(m[0]);
+  const addCard = (block, anchor) => {
+    if (!anchor || seen.has(anchor.url)) return;
+    const path = new URL(anchor.url).pathname.toLowerCase();
+    if (!isMediaPage(anchor.url) || !(/\/(?:movies?|tv-shows?|series)\//.test(path))) return;
+    let title = anchor.text.replace(/\s+/g, ' ').trim();
+    if (!title || /^(read more|view|details|watch now|trailer|more)$/i.test(title)) {
+      const t = block.match(/<(?:h[1-6]|strong)[^>]*>([\s\S]*?)<\/(?:h[1-6]|strong)>/i);
+      title = clean(t?.[1] || '');
+    }
+    if (title.length < 2) return;
+    const img = block.match(/<img\b[^>]*>/i)?.[0] || '', ia = attrs(img);
+    const poster = absoluteUrl(ia['data-src'] || ia['data-lazy-src'] || ia['data-original'] || ia.src || '', base);
+    const text = clean(block), year = text.match(/\b(19\d{2}|20\d{2})\b/)?.[0] || null;
+    const type = /tv|series|show|season/.test(path) ? 'tv' : defaultType;
+    results.push({ title, url: anchor.url, poster, type, year }); seen.add(anchor.url);
+  };
   for (const block of blocks) {
     const anchors = extractAnchors(block, base);
-    const a = anchors.find((x) => isMediaPage(x.url) && x.text.length > 1) || anchors.find((x) => isMediaPage(x.url));
-    if (!a || seen.has(a.url)) continue;
-    const title = a.text.replace(/\s+/g, ' ').trim();
-    if (title.length < 2 || /^(read more|view|details|watch now|trailer)$/i.test(title)) continue;
-    const imgTag = block.match(/<img\b[^>]*>/i)?.[0] || '';
-    const ia = attrs(imgTag), poster = absoluteUrl(ia['data-src'] || ia['data-lazy-src'] || ia['data-original'] || ia.src || '', base);
-    const text = clean(block);
-    const urlPath = new URL(a.url).pathname.toLowerCase();
-    const type = /tv|series|show|season/.test(`${urlPath} ${block}`.toLowerCase()) ? 'tv' : defaultType;
-    const year = text.match(/\b(19\d{2}|20\d{2})\b/)?.[0] || null;
-    const rating = text.match(/(?:rating|imdb)?\s*[:★]?\s*(\d(?:\.\d)?\s*\/\s*10)/i)?.[1] || null;
-    results.push({ title, url: a.url, poster, type, year, rating }); seen.add(a.url);
+    const a = anchors.find((x) => /\/(?:movies?|tv-shows?|series)\//i.test(new URL(x.url).pathname) && x.text.length > 1)
+      || anchors.find((x) => /\/(?:movies?|tv-shows?|series)\//i.test(new URL(x.url).pathname));
+    addCard(block, a);
   }
-  // Last-resort parse: anchor and its nearest parent card, rather than matching every site link.
+  // Search results can be rendered as linked posters without article/card wrappers.
   if (!results.length) {
     for (const a of extractAnchors(html, base)) {
-      if (!isMediaPage(a.url) || seen.has(a.url) || a.text.length < 2) continue;
-      if (/^(home|movies|tv shows|genres|login|register|contact|about|privacy|terms)$/i.test(a.text)) continue;
-      const idx = html.indexOf(a.raw), context = html.slice(Math.max(0, idx - 900), Math.min(html.length, idx + 1300));
-      const img = context.match(/<img\b[^>]*>/i)?.[0] || '', ia = attrs(img);
-      const poster = absoluteUrl(ia['data-src'] || ia['data-lazy-src'] || ia['data-original'] || ia.src || '', base);
-      const path = new URL(a.url).pathname.toLowerCase();
-      results.push({ title: a.text, url: a.url, poster, type: /tv|series|show/.test(path) ? 'tv' : defaultType }); seen.add(a.url);
+      if (!/\/(?:movies?|tv-shows?|series)\//i.test(new URL(a.url).pathname)) continue;
+      const idx = html.indexOf(a.raw), context = html.slice(Math.max(0, idx - 1800), Math.min(html.length, idx + 2200));
+      addCard(context, a);
     }
   }
   return results;
 }
 function linksFrom(html, base) {
   const found = [];
-  const add = (raw, label = 'Open link') => { const url = absoluteUrl(String(raw || '').replace(/\\\//g, '/'), base); if (url) found.push({ label: clean(label) || 'Open link', url }); };
+  const qualityOf = (label, context = '') => {
+    const text = `${label} ${context}`;
+    const q = text.match(/\b(2160p|1080p|720p|480p|360p|4k|2k)\b/i)?.[1];
+    const size = text.match(/\b\d+(?:\.\d+)?\s*(?:GB|MB)\b/i)?.[0];
+    return { quality: q ? q.toUpperCase() : null, size: size || null };
+  };
+  const add = (raw, label = 'Open link', context = '') => {
+    const url = absoluteUrl(String(raw || '').replace(/\\\//g, '/'), base); if (!url) return;
+    const q = qualityOf(label, context), low = `${label} ${url}`.toLowerCase();
+    const isCineSubzGate = /cinesubz\.net\/zt-links\//i.test(url);
+    const server = /google|drive/i.test(low) ? 'Google Drive' : /mega/i.test(low) ? 'MEGA' : /telegram/i.test(low) ? 'Telegram' : /direct/i.test(low) ? 'Direct' : 'External';
+    found.push({ label: clean(label) || (q.quality ? `Download ${q.quality}` : 'Download link'), url,
+      quality: q.quality, size: q.size, server, linkType: isCineSubzGate ? 'download-page' : 'external-link',
+      requiresBrowser: isCineSubzGate });
+  };
   for (const a of extractAnchors(html, base)) {
     const blob = `${a.text} ${a.url} ${a.attrs.class || ''}`.toLowerCase();
-    if (/download|server|mirror|drive|mega|mediafire|pixeldrain|1080p|720p|480p|4k|watch|episode|\.mkv|\.mp4/.test(blob)) add(a.url, a.text);
+    if (/download|server|mirror|drive|mega|mediafire|pixeldrain|1080p|720p|480p|4k|watch|episode|\.mkv|\.mp4|zt-links/.test(blob)) {
+      const idx = String(html).indexOf(a.raw), context = String(html).slice(Math.max(0, idx - 500), Math.min(String(html).length, idx + 800));
+      add(a.url, a.text, clean(context));
+    }
   }
   for (const m of String(html).matchAll(/<(?:a|button|iframe|form)\b[^>]*>/gi)) {
     const a = attrs(m[0]), label = a.title || a['aria-label'] || a.value || a.class || 'Download';
-    for (const k of ['href','src','data-href','data-url','data-link','data-download','action']) if (a[k] && /download|server|drive|mega|mediafire|pixeldrain|watch|episode|link/i.test(`${label} ${a[k]}`)) add(a[k], label);
+    for (const k of ['href','src','data-href','data-url','data-link','data-download','action']) if (a[k] && /download|server|drive|mega|mediafire|pixeldrain|watch|episode|zt-links/i.test(`${label} ${a[k]}`)) add(a[k], label);
     if (a.onclick) for (const u of a.onclick.match(/https?:\/\/[^\s"'<>]+/gi) || []) add(u, label);
   }
   const raw = String(html).replace(/\\u0026/gi, '&').replace(/\\\//g, '/').replace(/&amp;/g, '&');
@@ -147,10 +167,11 @@ async function detailsFor(url, requiredType) {
   const genres = pageGenres(html, finalUrl);
   const episodes = anchors.filter((a) => /episode|\bep\.?\s*\d+|s\d+e\d+|\/episode|episodio/i.test(`${a.text} ${a.url}`) && isCineSubzUrl(a.url)).map((a) => ({ title: a.text, url: a.url }));
   const links = linksFrom(html, finalUrl);
+  const description = clean(metaValue(meta, 'og:description') || metaValue(meta, 'description') || tags(html, 'p').map((x) => clean(x[2])).filter(Boolean).slice(0, 3).join(' ')) || null;
   const title = getTitle(html);
   const result = {
     title, url: finalUrl, poster: imageFrom(html, finalUrl),
-    synopsis: clean(metaValue(meta, 'og:description') || metaValue(meta, 'description') || '') || null,
+    synopsis: description,
     year: clean(metaValue(meta, 'article:published_time') || '') || null,
     genres, episodes, downloadLinks: links, links, linkCount: links.length, downloadLinkCount: links.length,
     type: /tv|series|show|season/.test(new URL(finalUrl).pathname.toLowerCase()) || episodes.length ? 'tv' : 'movie'
@@ -239,16 +260,16 @@ async function driveToDirect(p) {
 
 export default [
   { path: '/api/cinesubz/search', category: 'Movie', name: 'CineSubz Search', cost: 1, isNew: true, desc: 'Search CineSubz movies', params: [param('q','Avatar','Movie title'),param('limit','12','Maximum results',false)], run: movieSearch },
-  { path: '/api/cinesubz/movie-details', category: 'Movie', name: 'CineSubz Movie Details', cost: 1, isNew: true, desc: 'Movie metadata, genres and related download pages', params: [param('url','https://cinesubz.net/movie-page/','Movie page URL')], run: movieDetails },
+  { path: '/api/cinesubz/movie-details', category: 'Movie', name: 'CineSubz Movie Details', cost: 1, isNew: true, desc: 'Movie metadata, genres and related download pages', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie page URL')], run: movieDetails },
   { path: '/api/cinesubz/genre', category: 'Movie', name: 'CineSubz Genre', cost: 1, isNew: true, desc: 'Browse a CineSubz genre and its titles', params: [param('genre','action','Genre slug or full genre URL'),param('limit','12','Maximum results',false)], run: genre },
   { path: '/api/cinesubz/latest', category: 'Movie', name: 'CineSubz Latest', cost: 1, isNew: true, desc: 'Latest movie or TV listings', params: [param('type','movie','movie or tv',false),param('limit','12','Maximum results',false)], run: latest },
   { path: '/api/cinesubz/tvshow-search', category: 'Movie', name: 'CineSubz TV Show Search', cost: 1, isNew: true, desc: 'Search CineSubz TV shows', params: [param('q','Wednesday','TV show title'),param('limit','12','Maximum results',false)], run: tvSearch },
   { path: '/api/cinesubz/tvshow-info', category: 'Movie', name: 'CineSubz TV Show Info', cost: 1, isNew: true, desc: 'TV show information, seasons and episode page links', params: [param('url','https://cinesubz.net/tv-show-page/','TV show page URL')], run: tvInfo },
   { path: '/api/cinesubz/episode', category: 'Movie', name: 'CineSubz Episode', cost: 1, isNew: true, desc: 'Episode details and public download links', params: [param('url','https://cinesubz.net/episode-page/','Episode page URL')], run: episode },
-  { path: '/api/cinesubz/dl-drive-server', category: 'Movie', name: 'CineSubz DL Drive Server', cost: 1, isNew: true, desc: 'Extract public Google Drive server links from a title or episode page', params: [param('url','https://cinesubz.net/movie-or-episode/','Movie / episode page URL')], run: driveServers },
-  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a publicly accessible download page to a direct file URL', params: [param('url','https://example.com/public-download-page','Public download URL')], run: resolveDirect },
+  { path: '/api/cinesubz/dl-drive-server', category: 'Movie', name: 'CineSubz DL Drive Server', cost: 1, isNew: true, desc: 'Extract public Google Drive server links from a title or episode page', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie / episode page URL')], run: driveServers },
+  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a publicly accessible download page to a direct file URL', params: [param('url','https://cinesubz.net/zt-links/pd6mk78ecv/','CineSubz download page URL')], run: resolveDirect },
   { path: '/api/cinesubz/dl-drive-to-direct', category: 'Movie', name: 'CineSubz DL Drive To Direct', cost: 1, isNew: true, desc: 'Resolve a publicly shared Google Drive file to a direct download URL', params: [param('url','https://drive.google.com/file/d/FILE_ID/view','Public Google Drive file URL')], run: driveToDirect },
   // Backward-compatible aliases for the first integration.
-  { path: '/api/cinesubz/details', category: 'Movie', name: 'CineSubz Details (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for movie details', params: [param('url','https://cinesubz.net/movie-page/','Movie page URL')], run: movieDetails },
-  { path: '/api/cinesubz/download', category: 'Movie', name: 'CineSubz Download (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for direct download', params: [param('url','https://example.com/public-download-page','Public download URL')], run: resolveDirect }
+  { path: '/api/cinesubz/details', category: 'Movie', name: 'CineSubz Details (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for movie details', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie page URL')], run: movieDetails },
+  { path: '/api/cinesubz/download', category: 'Movie', name: 'CineSubz Download (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for direct download', params: [param('url','https://cinesubz.net/zt-links/pd6mk78ecv/','CineSubz download page URL')], run: resolveDirect }
 ];
