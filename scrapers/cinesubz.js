@@ -82,7 +82,7 @@ function parseCards(html, base, defaultType = 'movie') {
   const addCard = (block, anchor) => {
     if (!anchor || seen.has(anchor.url)) return;
     const path = new URL(anchor.url).pathname.toLowerCase();
-    if (!isMediaPage(anchor.url) || !(/\/(?:movies?|tv-shows?|series)\//.test(path))) return;
+    if (!isMediaPage(anchor.url) || (!(/\/(?:movies?|tv-shows?|series)\//.test(path) && isMediaPage(anchor.url)) && !/<img\b/i.test(block))) return;
     let title = anchor.text.replace(/\s+/g, ' ').trim();
     if (!title || /^(read more|view|details|watch now|trailer|more)$/i.test(title)) {
       const t = block.match(/<(?:h[1-6]|strong)[^>]*>([\s\S]*?)<\/(?:h[1-6]|strong)>/i);
@@ -97,52 +97,93 @@ function parseCards(html, base, defaultType = 'movie') {
   };
   for (const block of blocks) {
     const anchors = extractAnchors(block, base);
-    const a = anchors.find((x) => /\/(?:movies?|tv-shows?|series)\//i.test(new URL(x.url).pathname) && x.text.length > 1)
+    const a = anchors.find((x) => (/\/(?:movies?|tv-shows?|series)\//i.test(new URL(x.url).pathname) || /<img\b/i.test(block)) && x.text.length > 1)
       || anchors.find((x) => /\/(?:movies?|tv-shows?|series)\//i.test(new URL(x.url).pathname));
     addCard(block, a);
   }
   // Search results can be rendered as linked posters without article/card wrappers.
   if (!results.length) {
     for (const a of extractAnchors(html, base)) {
-      if (!/\/(?:movies?|tv-shows?|series)\//i.test(new URL(a.url).pathname)) continue;
       const idx = html.indexOf(a.raw), context = html.slice(Math.max(0, idx - 1800), Math.min(html.length, idx + 2200));
+      if (!/\/(?:movies?|tv-shows?|series)\//i.test(new URL(a.url).pathname) && !/<img\b/i.test(context)) continue;
       addCard(context, a);
     }
   }
   return results;
 }
 function linksFrom(html, base) {
+  const source = String(html || '').replace(/\\u0026/gi, '&').replace(/\\\//g, '/').replace(/&amp;/g, '&');
   const found = [];
   const qualityOf = (label, context = '') => {
-    const text = `${label} ${context}`;
-    const q = text.match(/\b(2160p|1080p|720p|480p|360p|4k|2k)\b/i)?.[1];
-    const size = text.match(/\b\d+(?:\.\d+)?\s*(?:GB|MB)\b/i)?.[0];
-    return { quality: q ? q.toUpperCase() : null, size: size || null };
+    // Prefer the text belonging to this exact anchor. Neighbouring rows often
+    // contain another quality and must never overwrite this link's quality.
+    const own = String(label || '');
+    const q = own.match(/\b(2160p|1080p|720p|480p|360p|4k|2k)\b/i)
+      || String(context || '').match(/\b(2160p|1080p|720p|480p|360p|4k|2k)\b/i);
+    const size = own.match(/\b\d+(?:\.\d+)?\s*(?:GB|MB)\b/i)
+      || String(context || '').match(/\b\d+(?:\.\d+)?\s*(?:GB|MB)\b/i);
+    return { quality: q ? q[1].toUpperCase() : null, size: size ? size[0].replace(/\s+/g, ' ') : null };
+  };
+  const contextFor = (rawAnchor, index) => {
+    // Prefer the closest table row/list item/card containing the anchor.
+    const before = source.slice(0, index);
+    const candidates = ['tr', 'li', 'p', 'section', 'article', 'div'];
+    let best = null;
+    for (const tag of candidates) {
+      const openRe = new RegExp(`<${tag}\\b[^>]*>`, 'gi');
+      let match, last = null;
+      while ((match = openRe.exec(before))) last = match;
+      if (!last) continue;
+      const closeAt = source.toLowerCase().indexOf(`</${tag}>`, index + rawAnchor.length);
+      if (closeAt < 0) continue;
+      const block = source.slice(last.index, closeAt + tag.length + 3);
+      if (!best || block.length < best.length) best = block;
+    }
+    return clean(best || rawAnchor);
   };
   const add = (raw, label = 'Open link', context = '') => {
     const url = absoluteUrl(String(raw || '').replace(/\\\//g, '/'), base); if (!url) return;
     const q = qualityOf(label, context), low = `${label} ${url}`.toLowerCase();
     const isCineSubzGate = /cinesubz\.net\/zt-links\//i.test(url);
-    const server = /google|drive/i.test(low) ? 'Google Drive' : /mega/i.test(low) ? 'MEGA' : /telegram/i.test(low) ? 'Telegram' : /direct/i.test(low) ? 'Direct' : 'External';
-    found.push({ label: clean(label) || (q.quality ? `Download ${q.quality}` : 'Download link'), url,
-      quality: q.quality, size: q.size, server, linkType: isCineSubzGate ? 'download-page' : 'external-link',
-      requiresBrowser: isCineSubzGate });
+    const server = isCineSubzGate ? 'CineSubz Download Page'
+      : /google|drive/i.test(low) ? 'Google Drive'
+      : /mega/i.test(low) ? 'MEGA'
+      : /telegram/i.test(low) ? 'Telegram'
+      : /mediafire/i.test(low) ? 'MediaFire'
+      : /pixeldrain/i.test(low) ? 'Pixeldrain'
+      : /direct/i.test(low) ? 'Direct' : 'External';
+    found.push({
+      label: clean(label) || (q.quality ? `Download ${q.quality}` : 'Download link'),
+      url, quality: q.quality, size: q.size, server,
+      linkType: isCineSubzGate ? 'download-page' : 'external-link',
+      downloadPage: isCineSubzGate ? url : null,
+      isDirect: !isCineSubzGate && MEDIA_EXT.test(url),
+      requiresBrowser: isCineSubzGate
+    });
   };
-  for (const a of extractAnchors(html, base)) {
+  for (const a of extractAnchors(source, base)) {
     const blob = `${a.text} ${a.url} ${a.attrs.class || ''}`.toLowerCase();
-    if (/download|server|mirror|drive|mega|mediafire|pixeldrain|1080p|720p|480p|4k|watch|episode|\.mkv|\.mp4|zt-links/.test(blob)) {
-      const idx = String(html).indexOf(a.raw), context = String(html).slice(Math.max(0, idx - 500), Math.min(String(html).length, idx + 800));
-      add(a.url, a.text, clean(context));
+    if (/download|server|mirror|drive|mega|mediafire|pixeldrain|2160p|1080p|720p|480p|4k|watch|episode|\.mkv|\.mp4|zt-links/.test(blob)) {
+      const idx = source.indexOf(a.raw);
+      add(a.url, a.text, contextFor(a.raw, idx));
     }
   }
-  for (const m of String(html).matchAll(/<(?:a|button|iframe|form)\b[^>]*>/gi)) {
+  for (const m of source.matchAll(/<(?:a|button|iframe|form)\b[^>]*>/gi)) {
     const a = attrs(m[0]), label = a.title || a['aria-label'] || a.value || a.class || 'Download';
     for (const k of ['href','src','data-href','data-url','data-link','data-download','action']) if (a[k] && /download|server|drive|mega|mediafire|pixeldrain|watch|episode|zt-links/i.test(`${label} ${a[k]}`)) add(a[k], label);
     if (a.onclick) for (const u of a.onclick.match(/https?:\/\/[^\s"'<>]+/gi) || []) add(u, label);
   }
-  const raw = String(html).replace(/\\u0026/gi, '&').replace(/\\\//g, '/').replace(/&amp;/g, '&');
-  for (const u of raw.match(/https?:\/\/[^\s"'<>\\]+/gi) || []) if (/drive\.google|drive\.usercontent|mega\.nz|mediafire|pixeldrain|download|\.mkv|\.mp4/i.test(u)) add(u, 'Download link');
-  return [...new Map(found.map((x) => [x.url, x])).values()];
+  for (const u of source.match(/https?:\/\/[^\s"'<>\\]+/gi) || []) {
+    if (/drive\.google|drive\.usercontent|mega\.nz|mediafire|pixeldrain|download|\.mkv|\.mp4/i.test(u)) add(u, 'Download link');
+  }
+  // De-duplicate by URL but preserve the best quality metadata if a generic
+  // script scan found the same URL after its labelled anchor.
+  const unique = new Map();
+  for (const item of found) {
+    const old = unique.get(item.url);
+    if (!old || (!old.quality && item.quality) || (!old.size && item.size)) unique.set(item.url, { ...old, ...item });
+  }
+  return [...unique.values()];
 }
 function pageGenres(html, base) {
   return [...new Map(extractAnchors(html, base).filter((a) => /\/genre\//i.test(new URL(a.url).pathname)).map((a) => [a.url, { name: a.text, url: a.url }])).values()];
@@ -205,8 +246,20 @@ async function episode(p) {
 }
 async function driveServers(p) {
   const result = await detailsFor(p.url, null);
-  const servers = result.downloadLinks.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`));
-  return { success: true, site: 'CineSubz', page: result.url, count: servers.length, servers };
+  const options = result.downloadLinks.map((x) => ({
+    ...x,
+    status: x.requiresBrowser ? 'download-page' : (x.isDirect ? 'direct' : 'external'),
+    note: x.requiresBrowser ? 'CineSubz intermediate page; browser JavaScript is required before the destination server is exposed.' : null
+  }));
+  const driveLinks = options.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`));
+  const downloadPages = options.filter((x) => x.requiresBrowser);
+  return {
+    success: true, site: 'CineSubz', page: result.url,
+    count: driveLinks.length, servers: driveLinks,
+    driveServerCount: driveLinks.length, driveServers: driveLinks,
+    downloadPageCount: downloadPages.length, downloadPages,
+    directDriveLinksAvailable: driveLinks.some((x) => x.isDirect)
+  };
 }
 
 function safePublicUrl(raw) {
@@ -248,8 +301,34 @@ async function inspectPublicUrl(raw, depth = 0) {
 async function resolveDirect(p) {
   const raw = String(p.url || p.link || '').trim(), url = absoluteUrl(raw);
   if (!url || !safePublicUrl(url)) throw new HttpError(400, 'A valid public HTTP/HTTPS link is required.');
+  // If a movie/episode page is supplied, resolve each labelled quality
+  // independently instead of collapsing all releases into one result.
+  if (isCineSubzUrl(url) && isMediaPage(url) && !/\/zt-links\//i.test(new URL(url).pathname)) {
+    const details = await detailsFor(url, null);
+    let options = details.downloadLinks || [];
+    const wanted = String(p.quality || '').trim().toLowerCase();
+    if (wanted) options = options.filter((x) => String(x.quality || '').toLowerCase() === wanted || String(x.label || '').toLowerCase().includes(wanted));
+    if (!options.length) throw new HttpError(404, wanted ? `No download option found for quality ${p.quality}.` : 'No public download options were found on this page.');
+    const results = [];
+    for (const option of options) {
+      const direct = await inspectPublicUrl(option.url);
+      results.push({
+        ...option,
+        directDownload: direct?.url || null,
+        downloadUrl: direct?.url || null,
+        filename: direct?.filename || null,
+        contentType: direct?.contentType || null,
+        isDirect: !!direct,
+        status: direct ? 'direct' : (option.requiresBrowser ? 'requires-browser' : 'unresolved'),
+        sourcePage: direct?.sourcePage || null,
+        note: direct ? null : 'The public page did not expose a direct file URL. Open the download page in a normal browser; JavaScript, sign-in, CAPTCHA, or manual confirmation may be required.'
+      });
+    }
+    const directResults = results.filter((x) => x.isDirect);
+    return { success: true, site: 'CineSubz', page: url, count: results.length, directCount: directResults.length, results };
+  }
   const direct = await inspectPublicUrl(url);
-  if (!direct) throw new HttpError(404, 'No public direct file URL was found. The host may require JavaScript, sign-in, CAPTCHA, or manual confirmation.');
+  if (!direct) throw new HttpError(404, 'No public direct file URL was found. The destination page may require JavaScript, sign-in, CAPTCHA, or manual confirmation. The API will not label an intermediate page as a direct file.');
   return { success: true, site: 'CineSubz', result: { page: url, directDownload: direct.url, downloadUrl: direct.url, filename: direct.filename, contentType: direct.contentType, isDirect: true } };
 }
 async function driveToDirect(p) {
@@ -267,7 +346,7 @@ export default [
   { path: '/api/cinesubz/tvshow-info', category: 'Movie', name: 'CineSubz TV Show Info', cost: 1, isNew: true, desc: 'TV show information, seasons and episode page links', params: [param('url','https://cinesubz.net/tv-show-page/','TV show page URL')], run: tvInfo },
   { path: '/api/cinesubz/episode', category: 'Movie', name: 'CineSubz Episode', cost: 1, isNew: true, desc: 'Episode details and public download links', params: [param('url','https://cinesubz.net/episode-page/','Episode page URL')], run: episode },
   { path: '/api/cinesubz/dl-drive-server', category: 'Movie', name: 'CineSubz DL Drive Server', cost: 1, isNew: true, desc: 'Extract public Google Drive server links from a title or episode page', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie / episode page URL')], run: driveServers },
-  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a publicly accessible download page to a direct file URL', params: [param('url','https://cinesubz.net/zt-links/pd6mk78ecv/','CineSubz download page URL')], run: resolveDirect },
+  { path: '/api/cinesubz/direct-download', category: 'Movie', name: 'CineSubz Direct Download', cost: 1, isNew: true, desc: 'Resolve a publicly accessible download page to a direct file URL', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie / episode page or download page URL'),param('quality','720p','Optional quality filter',false)], run: resolveDirect },
   { path: '/api/cinesubz/dl-drive-to-direct', category: 'Movie', name: 'CineSubz DL Drive To Direct', cost: 1, isNew: true, desc: 'Resolve a publicly shared Google Drive file to a direct download URL', params: [param('url','https://drive.google.com/file/d/FILE_ID/view','Public Google Drive file URL')], run: driveToDirect },
   // Backward-compatible aliases for the first integration.
   { path: '/api/cinesubz/details', category: 'Movie', name: 'CineSubz Details (Legacy)', cost: 1, hidden: true, desc: 'Legacy alias for movie details', params: [param('url','https://cinesubz.net/movies/avatar-fire-and-ash-2025-sinhala-subtitles/','Movie page URL')], run: movieDetails },
