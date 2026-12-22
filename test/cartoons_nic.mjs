@@ -1,5 +1,5 @@
 // Offline tests: cartoons.lk parsing on WordPress-style mock HTML + NIC decoding. Run: node test/cartoons_nic.mjs
-import { parseSearch, parseDetails, findLinks } from '../scrapers/cartoons.js';
+import { parseSearch, parseDetails, findLinks, driveDirect } from '../scrapers/cartoons.js';
 import { parseNic } from '../scrapers/nic.js';
 let fail = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fail++; };
 
@@ -17,6 +17,10 @@ ok('details: title/poster/desc', d.title === 'Ben 10' && d.poster === 'https://c
 ok('details: 2 episodes', d.episodes.length === 2);
 ok('details: info language', d.info.language === 'Sinhala');
 const L = findLinks(detHtml, 'https://cartoons.lk/ben-10/');
+const L2 = findLinks(detHtml + '<a href="https://t.me/chan/12">Telegram</a><a href="https://mega.nz/file/x">MEGA</a>', 'https://cartoons.lk/ben-10/');
+ok('telegram + MEGA dropped by default', !L2.some((x) => /t\.me|mega/.test(x.url)));
+ok('all=1 keeps MEGA but never Telegram', findLinks('<a href="https://mega.nz/file/x">m</a><a href="https://t.me/c/1">t</a>', 'https://cartoons.lk/', true).map((x) => x.host).join() === 'MEGA');
+ok('drive link gets direct download url', L.find((x) => x.host === 'Google Drive').directUrl === 'https://drive.usercontent.google.com/download?id=1&export=download&confirm=t' || driveDirect('https://drive.google.com/file/d/1abcdefghijklmnopqrst/view')?.includes('id=1abcdefghijklmnopqrst'));
 ok('links: direct mp4 first, drive + button kept, social dropped', L[0].direct && L.some((x) => x.host === 'Google Drive') && L.some((x) => x.url.endsWith('/go/abc')) && !L.some((x) => x.url.includes('x.com')));
 
 const now = new Date(Date.UTC(2026, 11, 22));

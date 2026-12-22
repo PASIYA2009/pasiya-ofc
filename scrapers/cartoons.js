@@ -2,6 +2,8 @@
 // Reads public pages only. No login, CAPTCHA or paywall is bypassed.
 // cartoons.lk is a WordPress site, so the parsing is tolerant: it tries the usual WordPress markup first and falls back to plain links.
 import { HttpError, fetchT, stripHtml, decodeEntities, param, cached } from '../system/util.js';
+import { parseDriveUrl } from './gdrive.js';
+import gdrive from './gdrive.js';
 
 const BASE = 'https://cartoons.lk';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -76,12 +78,20 @@ const HOSTS = [[/drive\.google\.com|docs\.google\.com/, 'Google Drive'], [/mega\
 const hostName = (u) => HOSTS.find(([re]) => re.test(u))?.[1] || null;
 const BAD = /facebook\.com|twitter\.com|x\.com\/|instagram\.com|whatsapp|pinterest|linkedin|youtube\.com\/(?:channel|user|@)|wp-login|\/feed\/?$|#respond|googletagmanager|gravatar|fonts\.g/i;
 
-export function findLinks(html, base = BASE) {
+// Only Google Drive and direct files are wanted (Telegram etc. are dropped). all=true keeps every other host except Telegram.
+const wanted = (url, all) => { const h = hostName(url); if (h === 'Telegram') return false; return all || FILE_EXT.test(url) || h === 'Google Drive' || isSite(url); };
+export const driveDirect = (url) => {
+  const d = parseDriveUrl(url);
+  if (!d || d.kind === 'folder' || !d.id) return null;
+  return d.kind === 'file' ? `https://drive.usercontent.google.com/download?id=${d.id}&export=download&confirm=t` : null;
+};
+
+export function findLinks(html, base = BASE, all = false) {
   const found = new Map();
   const add = (raw, label, why) => {
     const url = abs(String(raw || '').replace(/\\\//g, '/'), base);
-    if (!url || BAD.test(url) || found.has(url)) return;
-    found.set(url, { label: String(label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Download', url, host: hostName(url) || (isSite(url) ? 'cartoons.lk' : new URL(url).hostname), direct: FILE_EXT.test(url), why });
+    if (!url || BAD.test(url) || found.has(url) || !wanted(url, all)) return;
+    found.set(url, { label: String(label || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Download', url, host: hostName(url) || (isSite(url) ? 'cartoons.lk' : new URL(url).hostname), direct: FILE_EXT.test(url), ...(driveDirect(url) ? { directUrl: driveDirect(url) } : null), why });
   };
   for (const x of anchors(html, base)) {
     const blob = `${x.text} ${x.cls}`.toLowerCase(), u = x.url;
@@ -121,32 +131,63 @@ async function details(p) {
 }
 
 // ---------- download ----------
+// A cartoons.lk button (/go/xyz) is followed ONE hop (manual redirect, never fetched on other hosts) to see where it points.
+async function hop(link) {
+  if (!isSite(link.url) || FILE_EXT.test(link.url)) return link;
+  try {
+    const r = await fetchT(link.url, { headers: HEADERS, redirect: 'manual' }, 10000);
+    const loc = r.headers.get('location');
+    if (r.status < 300 || r.status >= 400 || !loc) return null;
+    const url = abs(loc, link.url);
+    if (!url || !wanted(url, false) || isSite(url)) return null;
+    return { ...link, url, host: hostName(url) || new URL(url).hostname, direct: FILE_EXT.test(url), ...(driveDirect(url) ? { directUrl: driveDirect(url) } : null) };
+  } catch { return null; }
+}
+// Ask Drive (headers only) for the real file name and size, so the user knows the link works.
+async function checkDrive(link) {
+  if (!link.directUrl) return link;
+  try {
+    const res = await gdrive.find((e) => e.path === '/api/scraper/gdrive/resolve').run({ url: link.url });
+    const r = res?.result || res;
+    return { ...link, directUrl: r.downloadUrl || link.directUrl, filename: r.name || null, size: r.size || null, mimeType: r.mimeType || null, working: true };
+  } catch (e) { return { ...link, working: false, problem: e?.message || 'Drive check failed' }; }
+}
+
 async function download(p) {
   const raw = abs(p.url);
+  const all = ['1', 'true', 'yes'].includes(String(p.all || '').toLowerCase());
   if (!raw) throw new HttpError(400, 'url is required (a cartoons.lk page, or one of its download links).');
-  // 1) a link on another host (Drive, MEGA, direct file...) is returned as is
+  let links;
   if (!isSite(raw)) {
-    return { site: 'cartoons.lk', source: raw, links: [{ label: 'Download', url: raw, host: hostName(raw) || new URL(raw).hostname, direct: FILE_EXT.test(raw) }], note: 'Not a cartoons.lk page, returned unchanged.' };
+    if (hostName(raw) === 'Telegram') throw new HttpError(400, 'Telegram links are not supported. Only Google Drive and direct file links are returned.');
+    links = [{ label: 'Download', url: raw, host: hostName(raw) || new URL(raw).hostname, direct: FILE_EXT.test(raw), ...(driveDirect(raw) ? { directUrl: driveDirect(raw) } : null) }];
+  } else {
+    let r;
+    try { r = await fetchT(raw, { headers: HEADERS, redirect: 'manual' }, 15000); } catch (e) { throw new HttpError(502, e?.message || 'Could not reach cartoons.lk.'); }
+    const loc = r.headers.get('location') && abs(r.headers.get('location'), raw);
+    if (r.status >= 300 && r.status < 400 && loc) {
+      if (!isSite(loc)) return download({ url: loc, all: p.all });
+      if ((p._depth || 0) >= 3) throw new HttpError(502, 'Too many redirects.');
+      return download({ url: loc, all: p.all, _depth: (p._depth || 0) + 1 });
+    }
+    if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, `cartoons.lk answered HTTP ${r.status}.`);
+    const ct = r.headers.get('content-type') || '';
+    if (!/html/i.test(ct)) links = [{ label: 'File', url: raw, host: 'cartoons.lk', direct: true, contentType: ct, size: Number(r.headers.get('content-length')) || null }];
+    else {
+      const html = await r.text();
+      const hadTelegram = /t\.me\/|telegram\./i.test(html);
+      links = (await Promise.all(findLinks(html, raw, all).slice(0, 12).map(hop))).filter(Boolean);
+      links = [...new Map(links.map((l) => [l.url, l])).values()];
+      if (!links.length) throw new HttpError(404, hadTelegram ? 'This page only has Telegram links. No Google Drive or direct download link was found.' : 'No Google Drive or direct download link was found on that page (it may need JavaScript, a login or a captcha).');
+    }
   }
-  // 2) a cartoons.lk redirect/download button: read where it points WITHOUT following to other sites
-  let r;
-  try { r = await fetchT(raw, { headers: HEADERS, redirect: 'manual' }, 15000); } catch (e) { throw new HttpError(502, e?.message || 'Could not reach cartoons.lk.'); }
-  const loc = r.headers.get('location') && abs(r.headers.get('location'), raw);
-  if (r.status >= 300 && r.status < 400 && loc) {
-    if (!isSite(loc)) return { site: 'cartoons.lk', source: raw, links: [{ label: 'Download', url: loc, host: hostName(loc) || new URL(loc).hostname, direct: FILE_EXT.test(loc) }] };
-    return download({ url: loc, _depth: (p._depth || 0) + 1 }).catch((e) => { if ((p._depth || 0) >= 3) throw new HttpError(502, 'Too many redirects.'); throw e; });
-  }
-  if (!r.ok) throw new HttpError(r.status === 404 ? 404 : 502, `cartoons.lk answered HTTP ${r.status}.`);
-  const ct = r.headers.get('content-type') || '';
-  if (!/html/i.test(ct)) return { site: 'cartoons.lk', source: raw, links: [{ label: 'File', url: raw, host: 'cartoons.lk', direct: true, contentType: ct, size: r.headers.get('content-length') ? Number(r.headers.get('content-length')) : null }] };
-  // 3) a normal page: collect every download link on it
-  const links = findLinks(await r.text(), raw);
-  if (!links.length) throw new HttpError(404, 'No public download link was found on that page (it may need JavaScript, a login or a captcha).');
-  return { site: 'cartoons.lk', source: raw, count: links.length, links: links.slice(0, 40) };
+  links = await Promise.all(links.slice(0, 6).map(checkDrive));
+  links.sort((a, b) => Number(!!b.working) - Number(!!a.working) || Number(b.direct) - Number(a.direct));
+  return { site: 'cartoons.lk', source: raw, count: links.length, links };
 }
 
 export default [
   { path: '/api/cartoons/search', category: 'Cartoons', name: 'Cartoons.lk Search', cost: 1, isNew: true, desc: 'Search cartoons on cartoons.lk (title, page link, poster)', params: [param('q', 'Ben 10', 'Cartoon name'), param('limit', '12', 'Max results (1-30)', false), param('page', '1', 'Result page', false)], run: search },
   { path: '/api/cartoons/details', category: 'Cartoons', name: 'Cartoons.lk Details', cost: 1, isNew: true, desc: 'Title, poster, description, categories, episodes and download links of one cartoons.lk page', params: [param('url', 'https://cartoons.lk/ben-10/', 'cartoons.lk page link (from search)')], run: details },
-  { path: '/api/cartoons/download', category: 'Cartoons', name: 'Cartoons.lk Download', cost: 1, isNew: true, desc: 'Download links (Drive, MEGA, MediaFire, direct files...) found on a cartoons.lk page or download button', params: [param('url', 'https://cartoons.lk/ben-10-episode-1/', 'cartoons.lk episode page or download-button link')], run: download }
+  { path: '/api/cartoons/download', category: 'Cartoons', name: 'Cartoons.lk Download', cost: 1, isNew: true, desc: 'Google Drive direct-download links and direct file links from a cartoons.lk page (Telegram links are skipped)', params: [param('url', 'https://cartoons.lk/ben-10-episode-1/', 'cartoons.lk episode page or download-button link'), param('all', '', '1 = also list MEGA, MediaFire etc. (Telegram is never listed)', false)], run: download }
 ];
