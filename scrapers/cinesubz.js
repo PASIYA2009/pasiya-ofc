@@ -157,7 +157,7 @@ function linksFrom(html, base) {
       url, quality: q.quality, size: q.size, server,
       linkType: isCineSubzGate ? 'download-page' : 'external-link',
       downloadPage: isCineSubzGate ? url : null,
-      isDirect: !isCineSubzGate && MEDIA_EXT.test(url),
+      isDirect: !isCineSubzGate && isTrustedDirectMediaUrl(url),
       requiresBrowser: isCineSubzGate
     });
   };
@@ -194,7 +194,7 @@ function mediaUrlsFromText(value, base) {
   const re = /https?:\\?\/\\?\/[^\s"'<>\\]+?\.(?:mp4|mkv|avi|mov|m4v|webm)(?:\?[^\s"'<>\\]*)?/gi;
   for (const match of text.matchAll(re)) {
     const url = absoluteUrl(match[0].replace(/\\\//g, '/'), base);
-    if (url && MEDIA_EXT.test(url)) found.push(url);
+    if (url && isTrustedDirectMediaUrl(url)) found.push(url);
   }
   return [...new Set(found)];
 }
@@ -294,7 +294,7 @@ async function episode(p) {
 async function driveServers(p) {
   const inputUrl = absoluteUrl(p.url || p.link || '');
   if (!inputUrl || !safePublicUrl(inputUrl)) throw new HttpError(400, 'Provide a valid public CineSubz or direct media URL.');
-  if (MEDIA_EXT.test(inputUrl)) {
+  if (isTrustedDirectMediaUrl(inputUrl)) {
     const direct = { label: 'Direct video file', url: inputUrl, quality: p.quality || null,
       size: null, server: new URL(inputUrl).hostname, linkType: 'direct-file',
       isDirect: true, requiresBrowser: false, status: 'direct' };
@@ -328,8 +328,8 @@ async function driveServers(p) {
       } else options.push({ ...item, status: item.isDirect ? 'direct' : 'external' });
     }
   }
-  const driveLinks = options.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`) || (MEDIA_EXT.test(x.url) && !isCineSubzUrl(x.url)));
-  const directLinks = options.filter((x) => x.isDirect || MEDIA_EXT.test(x.url));
+  const driveLinks = options.filter((x) => /drive\.google|drive\.usercontent|google drive/i.test(`${x.label} ${x.url}`) || isTrustedDirectMediaUrl(x.url));
+  const directLinks = options.filter((x) => x.isDirect || isTrustedDirectMediaUrl(x.url));
   if (!downloadPages.length) downloadPages = options.filter((x) => x.requiresBrowser || isCineSubzDownloadPage(x.url));
   return {
     success: true, site: 'CineSubz', page: page.url,
@@ -353,21 +353,31 @@ function safePublicUrl(raw) {
   return true;
 }
 const MEDIA_EXT = /\.(?:mp4|mkv|avi|mov|m4v|webm|mp3|m4a|aac|wav|zip|rar|7z)(?:$|[?#])/i;
+// google.com/serverN/...mp4 links on CineSubz are intermediate/fake-looking
+// routes, not trustworthy file hosts. They must be fetched and resolved first.
+function isTrustedDirectMediaUrl(value) {
+  try {
+    const u = new URL(value);
+    const host = u.hostname.toLowerCase();
+    return MEDIA_EXT.test(u.href) && host !== 'google.com' && !host.endsWith('.google.com') && !isCineSubzUrl(u.href);
+  } catch { return false; }
+}
 const MEDIA_TYPE = /^(?:video\/|audio\/|application\/(?:octet-stream|x-rar|zip|x-7z-compressed))/i;
 async function inspectPublicUrl(raw, depth = 0) {
   let current = absoluteUrl(raw); if (!current || !safePublicUrl(current) || depth > 5) return null;
-  if (MEDIA_EXT.test(current)) return { url: current, contentType: null, filename: null };
+  if (isTrustedDirectMediaUrl(current)) return { url: current, contentType: null, filename: null };
   let response;
   try { response = await fetchT(current, { headers: { ...HEADERS, Range: 'bytes=0-0' }, redirect: 'manual' }, 14000); } catch { return null; }
   if ([301,302,303,307,308].includes(response.status)) {
     const loc = response.headers.get('location'); try { await response.body?.cancel(); } catch {}
     if (!loc) return null; const next = absoluteUrl(loc, current); if (!next) return null;
-    if (MEDIA_EXT.test(next)) return { url: next, contentType: null, filename: null };
+    if (isTrustedDirectMediaUrl(next)) return { url: next, contentType: null, filename: null };
+    if (new URL(next).hostname.toLowerCase() === 'google.com' || new URL(next).hostname.toLowerCase().endsWith('.google.com')) return null;
     return inspectPublicUrl(next, depth + 1);
   }
   const contentType = (response.headers.get('content-type') || '').split(';')[0].trim();
   const disposition = response.headers.get('content-disposition') || '', finalUrl = response.url || current;
-  if (MEDIA_EXT.test(finalUrl) || MEDIA_TYPE.test(contentType) || /attachment/i.test(disposition)) {
+  if (isTrustedDirectMediaUrl(finalUrl) || ((!/^(?:google\.com|[^/]+\.google\.com)$/i.test(new URL(finalUrl).hostname)) && (MEDIA_TYPE.test(contentType) || /attachment/i.test(disposition)))) {
     try { await response.body?.cancel(); } catch {}
     return { url: finalUrl, contentType: contentType || null, filename: (disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i) || [])[1] || null };
   }
@@ -383,7 +393,7 @@ async function resolveDirect(p) {
   const raw = String(p.url || p.link || '').trim(), url = absoluteUrl(raw);
   if (!url || !safePublicUrl(url)) throw new HttpError(400, 'A valid public HTTP/HTTPS link is required.');
   // A supplied final MP4 URL is already the direct-download destination.
-  if (MEDIA_EXT.test(url)) return { success: true, site: 'CineSubz', result: {
+  if (isTrustedDirectMediaUrl(url)) return { success: true, site: 'CineSubz', result: {
     page: url, directDownload: url, downloadUrl: url, filename: null,
     contentType: null, isDirect: true, status: 'direct', quality: p.quality || null,
     server: new URL(url).hostname
@@ -439,7 +449,7 @@ async function resolveDirect(p) {
 }
 async function driveToDirect(p) {
   const raw = String(p.url || p.link || '').trim();
-  if (!/drive\.google\.com|drive\.usercontent\.google\.com/i.test(raw) && !MEDIA_EXT.test(raw)) throw new HttpError(400, 'Provide a public Google Drive file URL or a final direct media URL.');
+  if (!/drive\.google\.com|drive\.usercontent\.google\.com/i.test(raw) && !isTrustedDirectMediaUrl(raw)) throw new HttpError(400, 'Provide a public Google Drive file URL or a verified final direct media URL.');
   return resolveDirect(p);
 }
 
