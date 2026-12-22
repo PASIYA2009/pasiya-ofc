@@ -194,10 +194,10 @@ r = await call('/api/me/coins'); ok('live coin endpoint needs login', r.s === 40
 for (let i = 0; i < 12; i++) await call(`/api/ai/gemini?apikey=${KEY}&prompt=hi`, {}, user2);
 r = await call(`/api/ai/gemini?apikey=${KEY}&prompt=hi`, {}, user2); ok('out of coins -> 402', r.s === 402, r);
 
-r = await call('/api/status', { headers: { 'x-forwarded-for': '1.2.3.4', 'x-vercel-id': 'sin1::abc' } }); ok('status shape', r.b.status === 'Online' && r.b.database.ok && r.b.requests24h > 5 && r.b.endpoints === 135 && r.b.categories === 11, r.b);
-r = await call('/api/catalog'); ok('catalog lists the public APIs', r.b.apis.length === 135, r.b.apis.length);
-r = await call('/api/catalog', {}, { ...env, SCRAPER_URL: 'https://s' }); ok('catalog same w/ SCRAPER_URL', r.b.apis.length === 135, r.b.apis.length);
-r = await call('/api/catalog', {}, { ...env, APIFY_TOKEN: 'x', TAVILY_API_KEY: 'x' }); ok('social (Apify) + Tavily APIs appear only when their key is set', r.b.apis.length === 135 + 1 && r.b.apis.some((a) => a.path === '/api/social/tiktok/profile'), r.b.apis.length);
+r = await call('/api/status', { headers: { 'x-forwarded-for': '1.2.3.4', 'x-vercel-id': 'sin1::abc' } }); ok('status shape', r.b.status === 'Online' && r.b.database.ok && r.b.requests24h > 5 && r.b.endpoints === 142 && r.b.categories === 11, r.b);
+r = await call('/api/catalog'); ok('catalog lists the public APIs', r.b.apis.length === 142, r.b.apis.length);
+r = await call('/api/catalog', {}, { ...env, SCRAPER_URL: 'https://s' }); ok('catalog same w/ SCRAPER_URL', r.b.apis.length === 142, r.b.apis.length);
+r = await call('/api/catalog', {}, { ...env, APIFY_TOKEN: 'x', TAVILY_API_KEY: 'x' }); ok('social (Apify) + Tavily APIs appear only when their key is set', r.b.apis.length === 142 + 1 && r.b.apis.some((a) => a.path === '/api/social/tiktok/profile'), r.b.apis.length);
 r = await call('/api/load'); ok('load card returns per-isolate RAM + CPU numbers', r.s === 200 && typeof r.b.server.ramUsedMb === 'number' && typeof r.b.server.cpuPct === 'number', r.b);
 r = await call('/api/daily-claim', { method: 'POST', ...auth }, user2); ok('daily claim', r.s === 200, r);
 r = await call('/api/daily-claim', { method: 'POST', ...auth }, user2); ok('daily claim twice 409', r.s === 409, r);
@@ -241,7 +241,7 @@ r = await call(`/api/cinesubz/search?q=Avatar&apikey=${KEY}`); ok('CineSubz sear
 r = await call(`/api/cinesubz/details?url=${encodeURIComponent('https://cinesubz.net/avatar-2026/')}&apikey=${KEY}`); ok('CineSubz details returns metadata + link pages', r.s === 200 && r.b.result.result.title === 'Avatar 2026' && r.b.result.result.poster === 'https://img.test/poster.jpg' && r.b.result.result.downloadLinks.length === 2 && r.b.result.result.links.length === 2 && r.b.result.result.downloadLinkCount === 2, r);
 r = await call(`/api/cinesubz/download?url=${encodeURIComponent('https://cinesubz.net/links/avatar-720p/')}&apikey=${KEY}`); ok('CineSubz download lists public file links', r.s === 200 && r.b.result.result.isDirect === true && r.b.result.result.directDownload === 'https://files.example.test/avatar-720p.mkv' && r.b.result.result.downloadUrl === 'https://files.example.test/avatar-720p.mkv', r);
 r = await call(`/api/cinesubz/details?url=${encodeURIComponent('https://evil.example/avatar/')}&apikey=${KEY}`); ok('CineSubz rejects unrelated host', r.s === 400, r);
-r = await call('/api/catalog'); ok('catalog includes CineSubz API endpoints', JSON.stringify(r.b).includes('/api/cinesubz/search') && JSON.stringify(r.b).includes('/api/cinesubz/details') && JSON.stringify(r.b).includes('/api/cinesubz/download'), 'missing');
+r = await call('/api/catalog'); ok('catalog includes all 10 CineSubz API endpoints', ['/api/cinesubz/search','/api/cinesubz/movie-details','/api/cinesubz/genre','/api/cinesubz/latest','/api/cinesubz/tvshow-search','/api/cinesubz/tvshow-info','/api/cinesubz/episode','/api/cinesubz/dl-drive-server','/api/cinesubz/direct-download','/api/cinesubz/dl-drive-to-direct'].every((p) => r.b.apis.some((a) => a.path === p)), 'missing');
 r = await call('/api/admin/overview', auth); ok('admin overview', r.s === 200 || r.s === 503, r); // count aggregation not mocked
 r = await call('/api/admin/overview', auth, user2); ok('non-admin blocked from admin 403', r.s === 403, r);
 // Analytics counters are stored in hourly stats docs and only visible to admins.
