@@ -136,7 +136,7 @@
       '<strong>pasidu</strong>@<strong>pasiya</strong>', '<span class="d">---------------</span>',
       kv('OS', 'PASIYA OFC'), kv('Host', location.host || 'localhost'), kv('Shell', 'pasiya-sh (demo)'), kv('Theme', acc + ' accent'),
       kv('Modules', '5 projects'), kv('Language', 'Sinhala \u00B7 English'), kv('Location', 'Sri Lanka')]; },
-    contact: function () { return ['Let\u2019s build something:', kv('WhatsApp', link('https://wa.me/94741500792', 'wa.me/94741500792')), kv('Website', location.host || 'localhost')]; },
+    contact: function () { return ['Let\u2019s build something:', kv('Website', location.host || 'localhost')]; },
     date: function () { try { return [new Date().toLocaleString('en-GB', { timeZone: 'Asia/Colombo', dateStyle: 'full', timeStyle: 'medium' }) + ' <span class="d">(Sri Lanka)</span>']; } catch (e) { return [new Date().toString()]; } },
     pwd: function () { return ['/home/pasidu/pasiya-ofc']; },
     ls: function () { return ['<strong>api/</strong>  <strong>ai/</strong>  <strong>qr/</strong>  <strong>bot/</strong>  <strong>pastpapers/</strong>  about.txt  skills.txt']; },
@@ -158,7 +158,7 @@
       setTimeout(function () { if (window.PSNav) window.PSNav.show(t[1]); location.href = t[0]; }, 700);
       return ['Opening <em>' + t[1] + '</em> \u2026'];
     }
-    if (name === 'sudo') return /hire/i.test(arg) ? [{ t: 'Permission granted \u2713', c: 'ok' }, 'Say hi on ' + link('https://wa.me/94741500792', 'WhatsApp') + ' \uD83D\uDE04'] : [{ t: 'pasidu is not in the sudoers file. This incident will be reported. \uD83D\uDE04', c: 'warn' }];
+    if (name === 'sudo') return /hire/i.test(arg) ? [{ t: 'Permission granted \u2713', c: 'ok' }, 'Say hi \uD83D\uDE04'] : [{ t: 'pasidu is not in the sudoers file. This incident will be reported. \uD83D\uDE04', c: 'warn' }];
     if (name === 'hello' || name === 'hi') return ['Hey! Try <strong>help</strong> or <strong>projects</strong>.'];
     if (CMD[name]) return await CMD[name](arg);
     return [{ t: esc(name) + ': command not found. Type <strong>help</strong>.', c: 'warn' }];
