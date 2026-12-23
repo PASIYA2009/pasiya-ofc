@@ -1,4 +1,4 @@
-// Download links for public videos (TikTok / Facebook / Instagram). YouTube downloads live in ytapify.js.
+// Download links for public videos (TikTok / Facebook / Instagram). YouTube downloads live in vd6s.js.
 import { HttpError, fetchT, cached, param } from '../system/util.js';
 import { UA, safeUrl, ogDetails, page } from './_web.js';
 import { normalizeYouTubeUrl } from './youtube.js';
@@ -43,11 +43,11 @@ export function ytId(raw) {
 }
 
 const DL = (ex) => [param('url', ex, 'Public video link'), param('rightsConfirmed', 'true', 'Must be true: you own the media or have permission to download it'), param('type', 'video', 'video or audio', false)];
-const QUALITY = param('quality', '720', 'Optional: 144, 240, 360, 480, 720 or 1080 (empty = best). 480p+ may be video-only', false);
+const QUALITY = param('quality', '720', 'Optional: 360, 480, 720 or 1080 (empty = 720)', false);
 const dl = (site, name, ex, what, run) => ({ path: `/api/scraper/${site}/download`, remote: `${site}/download`, category: 'Social', name: `${name} download`, cost: 2, desc: `Download link for ${what}`, params: DL(ex), run });
 
 export default [
-  { ...dl('youtube', 'YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'a public video (video or audio, or a chosen quality)', (p, env) => import('./ytapify.js').then((m) => m.ytAny(p, env))), params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link'), param('type', 'video', 'video or audio', false), QUALITY] },
+  { ...dl('youtube', 'YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'a public video (video or audio, or a chosen quality)', (p, env) => import('./vd6s.js').then((m) => m.ytAny(p, env))), params: [param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link'), param('type', 'video', 'video or audio', false), QUALITY] },
   dl('tiktok', 'TikTok', 'https://www.tiktok.com/@scout2015/video/6718335390845095173', 'a public TikTok video (video or audio)', tiktok),
   dl('facebook', 'Facebook', 'https://www.facebook.com/watch/?v=10153231379946729', 'a public Facebook video', social('facebook', 'Facebook', ['facebook.com', 'fb.watch'])),
   dl('instagram', 'Instagram', 'https://www.instagram.com/p/fA9uwTtkSN/', 'a public Instagram reel / video', social('instagram', 'Instagram', ['instagram.com']))

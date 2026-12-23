@@ -6,6 +6,17 @@ import qrUpload from '../site/qr-upload.js';
 import snow from '../site/snow.js';
 import hproxy from '../site/hproxy.js';
 
+// Headless Chromium for scrapers/vd6s.js. Kept here (Vercel entry only) so the Cloudflare build never bundles it.
+async function launchBrowser() {
+  const { default: chromium } = await import('@sparticuz/chromium');
+  const { default: puppeteer } = await import('puppeteer-core');
+  return puppeteer.launch({
+    args: await puppeteer.defaultArgs({ args: chromium.args, headless: 'shell' }),
+    executablePath: await chromium.executablePath(),
+    headless: 'shell'
+  });
+}
+
 export default {
   async fetch(request) {
     const env = process.env;
@@ -22,6 +33,6 @@ export default {
     if (path === '/api/ai-chat') return aiChat(request, env);
     if (path === '/api/qr-upload') return qrUpload(request, env);
     if (path === '/api/snow') return snow(request, env, (r, e) => api.fetch(r, e));
-    return api.fetch(request, env);
+    return api.fetch(request, { ...env, launchBrowser });
   }
 };

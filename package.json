@@ -9,9 +9,13 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node test/run.mjs && node test/comments.mjs && node test/ytapify.mjs && node test/cartoons_nic.mjs && node test/cartoons_dl.mjs && node test/cinesubz.mjs && node test/pornhub.mjs"
+    "test": "node test/run.mjs && node test/comments.mjs && node test/vd6s.mjs && node test/cartoons_nic.mjs && node test/cartoons_dl.mjs && node test/cinesubz.mjs && node test/pornhub.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "puppeteer-core": "26.0.0"
   }
 }

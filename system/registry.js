@@ -26,7 +26,7 @@ import aiExtra from '../scrapers/ai_extra.js';
 import apify from '../scrapers/apify.js';
 import sinhalasub from '../scrapers/sinhalasub.js';
 import cinesubz from '../scrapers/cinesubz.js';
-import ytapify from '../scrapers/ytapify.js';
+import vd6s from '../scrapers/vd6s.js';
 import moreSites from '../scrapers/more_sites.js';
 import waReact from '../scrapers/wa_react.js';
 import cartoons from '../scrapers/cartoons.js';
@@ -46,12 +46,12 @@ export const forward = (upstreamPath) => async (p, env) => {
 };
 
 // Order here = order of the categories in the dashboard.
-const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, ytapify, moreSites, waReact, cartoons, nic, pornhub].flat();
+const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv, youtube, facebook, tiktok, instagram, download, mediafire, gdrive, catbox, moreDl, hd, newTools, apify, sinhalasub, cinesubz, vd6s, moreSites, waReact, cartoons, nic, pornhub].flat();
 
 export const ENDPOINTS = new Map(ALL.map((e) => {
   if (!e.remote) return [e.path, e];
   const fwd = forward('/v1/' + e.remote), own = e.run;
-  // YouTube download never goes to the external downloader service: it uses scrapers/ytapify.js
+  // YouTube download never goes to the external downloader service: it uses scrapers/vd6s.js
   if (e.path === '/api/scraper/youtube/download') return [e.path, e];
   return [e.path, { ...e, run: own ? (p, env, req) => (env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET ? fwd(p, env, req) : own(p, env, req)) : fwd }];
 }));
