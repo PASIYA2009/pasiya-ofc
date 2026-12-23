@@ -1,80 +1,92 @@
-// YouTube downloads scraped from app.ytsave.to (no key). Uses plain fetch, so it needs no axios / cheerio.
-import { HttpError, fetchT, param, stripHtml, decodeEntities } from '../system/util.js';
+// YouTube downloads from app.ytsave.to: POST /proxy.php lists the formats, then an SSE stream on the same
+// path returns the direct link of one format. Uses plain fetch, so it needs no axios / eventsource.
+import { HttpError, fetchT, param } from '../system/util.js';
 import { ytId } from './download.js';
 
 const BASE = 'https://app.ytsave.to';
-const HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-  'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-  'X-Requested-With': 'XMLHttpRequest',
-  Origin: BASE,
-  Referer: BASE + '/en4/'
-};
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
+const HEADERS = { 'User-Agent': UA, Origin: BASE, Referer: BASE + '/en4/' };
+// The "dt" token starts with a timestamp, so this copy is only a last resort.
+const FALLBACK_DT = '1798011179.f8b1dd6d.077c3b9092a18ccf377ac2946c9a5493';
+const TOKEN = /\b\d{10}\.[0-9a-f]{8}\.[0-9a-f]{32}\b/;
 
-// POST /ajax/search first, then the GET fallback.
-export async function search(url) {
-  const tries = [
-    () => fetchT(BASE + '/ajax/search', { method: 'POST', headers: HEADERS, body: new URLSearchParams({ query: url, vt: 'home' }) }, 20000),
-    () => fetchT(BASE + '/api/ajax/search?query=' + encodeURIComponent(url), { headers: HEADERS }, 20000)
-  ];
-  let why = '';
-  for (const go of tries) {
-    try {
-      const r = await go();
-      if (r.ok) return await r.text();
-      why ||= 'HTTP ' + r.status;
-    } catch (e) { why ||= e.message; }
-  }
-  throw new HttpError(502, 'ytsave is not answering (' + why + ').');
+// YTSAVE_DT variable (if set) -> fresh token from the site's page -> built-in copy.
+export async function token(env = {}) {
+  if (env.YTSAVE_DT) return env.YTSAVE_DT;
+  try {
+    const r = await fetchT(BASE + '/en4/', { headers: { 'User-Agent': UA } }, 10000);
+    return (r.ok && (await r.text()).match(TOKEN)?.[0]) || FALLBACK_DT;
+  } catch { return FALLBACK_DT; }
 }
 
-const attr = (tag, name) => decodeEntities(tag.match(new RegExp('\\s' + name + '\\s*=\\s*(["\'])([\\s\\S]*?)\\1', 'i'))?.[2] || '');
-const byClass = (html, cls) => stripHtml(html.match(new RegExp('<(\\w+)[^>]*class\\s*=\\s*["\'](?:[^"\']*\\s)?(?:' + cls + ')(?:\\s[^"\']*)?["\'][^>]*>([\\s\\S]*?)</\\1>', 'i'))?.[2]);
-// A link only counts when it (or its table row / list item) names a format or quality, so menu and ad links are skipped.
-const MEDIA = /\b(mp4|mp3|m4a|webm|audio)\b|\d{3,4}p\b|\d{2,3}\s?kbps/i;
+const height = (m) => {
+  const q = String(m.mediaQuality || '').match(/(\d{3,4})p/i);
+  if (q) return Number(q[1]);
+  const r = String(m.mediaRes || '').match(/(\d+)\s*[x×]\s*(\d+)/i);
+  return r ? Math.min(Number(r[1]), Number(r[2])) : 0;
+};
 
-export function parse(body) {
-  let html = body, data = null;
-  try { data = JSON.parse(body); html = [data.html, data.data, data].find((x) => typeof x === 'string') || ''; } catch { /* plain HTML */ }
-
-  const formats = [], seen = new Set();
-  const blocks = html.match(/<(tr|li)\b[\s\S]*?<\/\1>|<(a|button)\b[\s\S]*?<\/\2>/gi) || [];
-  for (const block of blocks) {
-    const row = stripHtml(block);
-    for (const [, , open, inner] of block.matchAll(/(<(a|button)\b([^>]*)>)([\s\S]*?)<\/\2>/gi).map((m) => [m[0], m[2], m[1], m[4]])) {
-      let url = attr(open, 'href');
-      if (!/^(https?:)?\/\//i.test(url)) url = attr(open, 'data-href');
-      if (url.startsWith('//')) url = 'https:' + url;
-      if (!/^https?:\/\//i.test(url) || seen.has(url)) continue;
-      const text = stripHtml(inner);
-      const label = MEDIA.test(text) ? text : row;
-      if (!MEDIA.test(label + ' ' + url)) continue;
-      const hint = (label + ' ' + url).toLowerCase();
-      const audio = /mp3|m4a|audio|kbps/.test(label.toLowerCase()) || /mp3|m4a/.test(url.toLowerCase());
-      seen.add(url);
-      formats.push({
-        quality: label.match(/\d{3,4}p|\d{2,3}\s?kbps/i)?.[0] || (audio ? 'audio' : 'video'),
-        height: audio ? 0 : parseInt(label.match(/(\d{3,4})p/i)?.[1] || '0', 10),
-        type: audio ? 'audio' : 'video',
-        ext: audio ? (hint.includes('m4a') ? 'm4a' : 'mp3') : (hint.includes('webm') ? 'webm' : 'mp4'),
-        url
-      });
-    }
-  }
+export async function search(url, dt) {
+  const r = await fetchT(BASE + '/proxy.php', {
+    method: 'POST',
+    headers: { ...HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ url, dt })
+  }, 20000);
+  if (!r.ok) throw new HttpError(502, `ytsave is not answering (HTTP ${r.status}).`);
+  const api = (await r.json().catch(() => null))?.api;
+  if (!api?.mediaItems?.length) throw new HttpError(502, 'ytsave returned no media items (the dt token may have expired).');
   return {
-    title: byClass(html, 'title|video-title') || stripHtml(html.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1]) || (typeof data?.title === 'string' ? data.title : ''),
-    duration: byClass(html, 'duration|time'),
-    thumbnail: attr(html.match(/<img\b[^>]*>/i)?.[0] || '', 'src'),
-    formats,
-    keys: data && typeof data === 'object' ? Object.keys(data) : []
+    title: api.title || null,
+    thumbnail: api.imagePreviewUrl || null,
+    channel: api.userInfo?.name || null,
+    duration: api.mediaItems[0].mediaDuration || null,
+    formats: api.mediaItems.map((m) => {
+      const type = String(m.type).toLowerCase() === 'audio' ? 'audio' : 'video';
+      return {
+        type,
+        quality: m.mediaQuality || null,
+        height: type === 'audio' ? 0 : height(m),
+        ext: String(m.mediaExtension || (type === 'audio' ? 'mp3' : 'mp4')).toLowerCase(),
+        filesize: m.mediaFileSize || null,
+        mediaId: m.mediaId
+      };
+    })
   };
 }
 
-async function load(p) {
+// Reads the event stream until it reports status "completed" with a fileUrl.
+export async function resolve(mediaId, dt, ms = 45000) {
+  const r = await fetchT(`${BASE}/proxy.php?id=${encodeURIComponent(mediaId)}&dt=${encodeURIComponent(dt)}`,
+    { headers: { ...HEADERS, Accept: 'text/event-stream' } }, ms);
+  if (!r.ok || !r.body) throw new HttpError(502, `ytsave could not prepare the link (HTTP ${r.status}).`);
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      buf += done ? '\n' : value;
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        let d; try { d = JSON.parse(line.slice(5)); } catch { continue; }
+        if (d?.status === 'completed' && d.fileUrl) return d.fileUrl;
+      }
+      if (done) break;
+    }
+  } catch {
+    throw new HttpError(504, 'ytsave took too long to prepare the file.');
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  throw new HttpError(502, 'ytsave closed the stream without a download link.');
+}
+
+async function load(p, env) {
   const id = ytId(p.url);
-  const info = parse(await search('https://www.youtube.com/watch?v=' + id));
-  if (!info.formats.length) throw new HttpError(502, 'ytsave returned no download links' + (info.keys.length ? ' (reply fields: ' + info.keys.join(', ') + ')' : '') + '.');
-  return { id, ...info, title: info.title || null, thumbnail: info.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  const dt = await token(env);
+  const info = await search('https://www.youtube.com/watch?v=' + id, dt);
+  return { id, dt, ...info, thumbnail: info.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
 }
 
 // Highest video at or below the wanted height; if there is none, the smallest one above it.
@@ -83,36 +95,39 @@ function pick(list, want) {
   return !want ? sorted[0] : sorted.find((f) => f.height <= want) || sorted.at(-1);
 }
 
-async function get(p, type, want) {
-  const v = await load(p);
-  const list = v.formats.filter((f) => f.type === type);
+async function get(p, env, type, want) {
+  const v = await load(p, env);
+  // mp4 first, so that at equal height it wins over webm.
+  const list = v.formats.filter((f) => f.type === type).sort((a, b) => (b.ext === 'mp4') - (a.ext === 'mp4'));
   if (!list.length) throw new HttpError(404, `ytsave has no ${type} link for this video.`);
   const f = type === 'audio' ? list.find((x) => x.ext === 'mp3') || list[0] : pick(list, want);
+  const url = await resolve(f.mediaId, v.dt);
   const safe = String(v.title || 'youtube').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().slice(0, 80) || 'youtube';
   return {
     platform: 'youtube',
-    download: { title: v.title, filename: `${safe}.${f.ext}`, type, ext: f.ext, quality: f.quality, filesize: null, url: f.url, expiresInSec: null },
+    download: { title: v.title, filename: `${safe}.${f.ext}`, type, ext: f.ext, quality: f.quality, filesize: f.filesize, url, expiresInSec: null },
     thumbnail: v.thumbnail, duration: v.duration || null, via: 'ytsave'
   };
 }
 
-async function all(p) {
-  const v = await load(p);
-  return { platform: 'youtube', id: v.id, title: v.title, duration: v.duration || null, thumbnail: v.thumbnail, formats: v.formats.map(({ height, ...f }) => f), via: 'ytsave' };
+// Listing does not resolve links: each one is a separate slow stream. Ask /api/ytmp4?quality= or /api/ytmp3 for the link.
+async function all(p, env) {
+  const v = await load(p, env);
+  return { platform: 'youtube', id: v.id, title: v.title, duration: v.duration || null, thumbnail: v.thumbnail, formats: v.formats.map(({ height, mediaId, ...f }) => f), via: 'ytsave' };
 }
 
 const num = (s) => parseInt(String(s || '').replace(/\D/g, ''), 10) || 0;
-export const ytmp3 = (p) => get(p, 'audio', 0);
-export const ytmp4 = (p) => get(p, 'video', num(p.quality));
-export const ytAny = (p) => (p.type === 'audio' ? ytmp3(p) : ytmp4(p));
-const ytdl = (p) => (p.type ? ytAny(p) : all(p));
+export const ytmp3 = (p, env) => get(p, env, 'audio', 0);
+export const ytmp4 = (p, env) => get(p, env, 'video', num(p.quality));
+export const ytAny = (p, env) => (p.type === 'audio' ? ytmp3(p, env) : ytmp4(p, env));
+const ytdl = (p, env) => (p.type ? ytAny(p, env) : all(p, env));
 
 const URL_P = param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTube link (watch / youtu.be / shorts)');
 const Q = param('quality', '720', 'Wanted height, e.g. 360, 720, 1080 (empty = best)', false);
 
 export default [
-  { path: '/api/yt/quality', category: 'Social', name: 'YouTube All Qualities', cost: 1, isNew: true, noProbe: true, desc: 'All download links for a public YouTube video', params: [URL_P], run: all },
+  { path: '/api/yt/quality', category: 'Social', name: 'YouTube All Qualities', cost: 1, isNew: true, noProbe: true, desc: 'All available qualities for a public YouTube video (no links)', params: [URL_P], run: all },
   { path: '/api/ytmp3', category: 'Social', name: 'YouTube MP3', cost: 2, isNew: true, noProbe: true, desc: 'Audio download link for a public YouTube video', params: [URL_P], run: ytmp3 },
   { path: '/api/ytmp4', category: 'Social', name: 'YouTube MP4', cost: 2, isNew: true, noProbe: true, desc: 'Video download link for a public YouTube video', params: [URL_P, Q], run: ytmp4 },
-  { path: '/api/ytdl', category: 'Social', name: 'YouTube Downloader', cost: 1, isNew: true, noProbe: true, desc: 'No type = list all links, type=audio|video = one link', params: [URL_P, param('type', 'video', 'audio or video (empty = list)', false), Q], run: ytdl }
+  { path: '/api/ytdl', category: 'Social', name: 'YouTube Downloader', cost: 1, isNew: true, noProbe: true, desc: 'No type = list all qualities, type=audio|video = one link', params: [URL_P, param('type', 'video', 'audio or video (empty = list)', false), Q], run: ytdl }
 ];
