@@ -147,3 +147,17 @@ This replaces the older YouTube notes in this README.
 
 ### CineSubz download-link behavior
 CineSubz movie pages expose quality-specific links (for example WEB-DL 480p, 720p and 1080p) through `/zt-links/` interstitial pages. The API preserves each quality and its original link separately. These are download-page links, not guaranteed direct media URLs: CineSubz currently requires browser JavaScript on these interstitials, so server-side direct resolution may correctly return that a public direct file URL is unavailable.
+
+
+## YouTube downloader (YTSAVE)
+
+YouTube download endpoints use `scrapers/ytsave.js` (YTSAVE format lookup + SSE direct-link resolution). The generic social downloader no longer contains a separate YouTube implementation.
+
+- `/api/yt/quality` — list available formats and qualities.
+- `/api/ytmp4` — resolve a video download link; accepts `quality` (for example `720`).
+- `/api/ytmp3` — resolve an audio download link.
+- `/api/ytdl` — list formats when `type` is omitted; use `type=video` or `type=audio` to resolve a link.
+- `/api/scraper/youtube/download` — backward-compatible route, defaults to video.
+- `/api/video/hd` — best available video link plus an optional best-audio link.
+
+The downloader fetches a fresh YTSAVE `dt` token automatically. `YTSAVE_DT` can override it, but should normally be left unset. If YTSAVE blocks requests from your deployment, set `YTSAVE_COOKIE` as a server-side secret (Cloudflare: `wrangler secret put YTSAVE_COOKIE`). Do not commit browser cookies or clearance tokens to Git.

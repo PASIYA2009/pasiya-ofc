@@ -49,7 +49,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.includes('app.ytsave.to/proxy.php?id=')) return new Response(`data: ${JSON.stringify({ status: 'completed', fileUrl: 'https://ytm/' + new URL(url).searchParams.get('id') })}\n\n`);
   if (url.includes('app.ytsave.to/proxy.php')) return j({ api: { title: 'YT', mediaItems: [{ type: 'Video', mediaQuality: '720p', mediaExtension: 'MP4', mediaId: 720 }, { type: 'Audio', mediaQuality: '128K', mediaExtension: 'MP3', mediaId: 128 }] } });
-  if (url.includes('app.ytsave.to')) return new Response('<html></html>');
+  if (url.includes('app.ytsave.to')) return new Response('<html><script>const dt = "1798000000.abcdef01.0123456789abcdef0123456789abcdef";</script></html>');
   if (url.includes('scraper.example')) { SCRAPER_CALLS.push({ url, key: init.headers?.['x-api-key'], body: init.body }); return j({ success: true, platform: 'youtube', download: { filename: 'v.mp4', url: 'https://scraper.example/dl/tok', type: 'video', expiresInSec: 600 } }); }
   if (url.includes('drive.usercontent.google.com')) {
     if (url.includes('id=PRIVATEFILE')) return new Response('<html>Sign in accounts.google.com</html>', { headers: { 'content-type': 'text/html' } });

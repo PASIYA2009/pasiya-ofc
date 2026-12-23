@@ -5,18 +5,22 @@ import { ytId } from './download.js';
 
 const BASE = 'https://app.ytsave.to';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
-const HEADERS = { 'User-Agent': UA, Origin: BASE, Referer: BASE + '/en4/' };
-// The "dt" token starts with a timestamp, so this copy is only a last resort.
-const FALLBACK_DT = '1798011179.f8b1dd6d.077c3b9092a18ccf377ac2946c9a5493';
-const TOKEN = /\b\d{10}\.[0-9a-f]{8}\.[0-9a-f]{32}\b/;
+const HEADERS = (env = {}) => ({
+  'User-Agent': UA,
+  Origin: BASE,
+  Referer: BASE + '/en4/',
+  ...(env.YTSAVE_COOKIE ? { Cookie: String(env.YTSAVE_COOKIE) } : {})
+});
+const TOKEN = /\b\d{10}\.[0-9a-f]{8}\.[0-9a-f]{32}\b/i;
 
-// YTSAVE_DT variable (if set) -> fresh token from the site's page -> built-in copy.
+// Prefer an explicitly configured token; otherwise obtain a fresh token from YTSAVE.
+// Never ship an expired token or a browser clearance cookie inside the source code.
 export async function token(env = {}) {
-  if (env.YTSAVE_DT) return env.YTSAVE_DT;
-  try {
-    const r = await fetchT(BASE + '/en4/', { headers: { 'User-Agent': UA } }, 10000);
-    return (r.ok && (await r.text()).match(TOKEN)?.[0]) || FALLBACK_DT;
-  } catch { return FALLBACK_DT; }
+  if (env.YTSAVE_DT) return String(env.YTSAVE_DT).trim();
+  const r = await fetchT(BASE + '/en4/', { headers: HEADERS(env) }, 10000);
+  const dt = r.ok ? (await r.text()).match(TOKEN)?.[0] : null;
+  if (!dt) throw new HttpError(502, 'Could not obtain a fresh YTSAVE token. Check YTSAVE availability or configure YTSAVE_DT.');
+  return dt;
 }
 
 const height = (m) => {
@@ -26,10 +30,10 @@ const height = (m) => {
   return r ? Math.min(Number(r[1]), Number(r[2])) : 0;
 };
 
-export async function search(url, dt) {
+export async function search(url, dt, env = {}) {
   const r = await fetchT(BASE + '/proxy.php', {
     method: 'POST',
-    headers: { ...HEADERS, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { ...HEADERS(env), 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ url, dt })
   }, 20000);
   if (!r.ok) throw new HttpError(502, `ytsave is not answering (HTTP ${r.status}).`);
@@ -55,9 +59,9 @@ export async function search(url, dt) {
 }
 
 // Reads the event stream until it reports status "completed" with a fileUrl.
-export async function resolve(mediaId, dt, ms = 45000) {
+export async function resolve(mediaId, dt, ms = 45000, env = {}) {
   const r = await fetchT(`${BASE}/proxy.php?id=${encodeURIComponent(mediaId)}&dt=${encodeURIComponent(dt)}`,
-    { headers: { ...HEADERS, Accept: 'text/event-stream' } }, ms);
+    { headers: { ...HEADERS(env), Accept: 'text/event-stream' } }, ms);
   if (!r.ok || !r.body) throw new HttpError(502, `ytsave could not prepare the link (HTTP ${r.status}).`);
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';
@@ -85,7 +89,7 @@ export async function resolve(mediaId, dt, ms = 45000) {
 async function load(p, env) {
   const id = ytId(p.url);
   const dt = await token(env);
-  const info = await search('https://www.youtube.com/watch?v=' + id, dt);
+  const info = await search('https://www.youtube.com/watch?v=' + id, dt, env);
   return { id, dt, ...info, thumbnail: info.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
 }
 
@@ -101,7 +105,7 @@ async function get(p, env, type, want) {
   const list = v.formats.filter((f) => f.type === type).sort((a, b) => (b.ext === 'mp4') - (a.ext === 'mp4'));
   if (!list.length) throw new HttpError(404, `ytsave has no ${type} link for this video.`);
   const f = type === 'audio' ? list.find((x) => x.ext === 'mp3') || list[0] : pick(list, want);
-  const url = await resolve(f.mediaId, v.dt);
+  const url = await resolve(f.mediaId, v.dt, 45000, env);
   const safe = String(v.title || 'youtube').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().slice(0, 80) || 'youtube';
   return {
     platform: 'youtube',
@@ -126,6 +130,8 @@ const URL_P = param('url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'YouTu
 const Q = param('quality', '720', 'Wanted height, e.g. 360, 720, 1080 (empty = best)', false);
 
 export default [
+  // Backwards-compatible legacy route; the old generic YouTube downloader implementation was removed.
+  { path: '/api/scraper/youtube/download', category: 'Social', name: 'YouTube download', cost: 2, noProbe: true, desc: 'Legacy route backed by the YTSAVE downloader', params: [URL_P, param('type', 'video', 'video or audio', false), Q], run: (p, env) => ytAny({ ...p, type: p.type || 'video' }, env) },
   { path: '/api/yt/quality', category: 'Social', name: 'YouTube All Qualities', cost: 1, isNew: true, noProbe: true, desc: 'All available qualities for a public YouTube video (no links)', params: [URL_P], run: all },
   { path: '/api/ytmp3', category: 'Social', name: 'YouTube MP3', cost: 2, isNew: true, noProbe: true, desc: 'Audio download link for a public YouTube video', params: [URL_P], run: ytmp3 },
   { path: '/api/ytmp4', category: 'Social', name: 'YouTube MP4', cost: 2, isNew: true, noProbe: true, desc: 'Video download link for a public YouTube video', params: [URL_P, Q], run: ytmp4 },
