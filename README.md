@@ -142,7 +142,9 @@ Import the repo in Vercel: Framework = Other, no build command, Output Directory
 (FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
 
 ## YouTube downloads
-All YouTube download APIs use `scrapers/vd6s.js`: a headless browser clicks through https://vd6s.me/ and returns the file link.
-Vercel only (Cloudflare Workers cannot run Chromium, so these endpoints answer 503 there). No key needed.
-vd6s terms of use do not allow automated tools or integration into other systems without written permission.
-If downloads fail after a site change, set `VD6S_DEBUG=1` and check the `seen` list in the error. This replaces the older YouTube notes in this README.
+All YouTube download APIs use `scrapers/ytapify.js` (Apify actor `confidential_gnat/youtube-video-downloader`, paid per use). Set `APIFY_TOKEN` and redeploy.
+A slow download answers HTTP 202 with a job id: call again with the same parameters plus `&job=ID`. This replaces the older YouTube notes in this README.
+
+
+### CineSubz download-link behavior
+CineSubz movie pages expose quality-specific links (for example WEB-DL 480p, 720p and 1080p) through `/zt-links/` interstitial pages. The API preserves each quality and its original link separately. These are download-page links, not guaranteed direct media URLs: CineSubz currently requires browser JavaScript on these interstitials, so server-side direct resolution may correctly return that a public direct file URL is unavailable.

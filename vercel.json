@@ -1,6 +1,6 @@
 {
   "outputDirectory": "public",
-  "functions": { "api/index.js": { "maxDuration": 60, "includeFiles": "node_modules/@sparticuz/chromium/bin/**" } },
+  "functions": { "api/index.js": { "maxDuration": 60 } },
 
   "redirects": [
     { "source": "/pastpapers/:path*", "destination": "https://pastpaper-pro.vercel.app/:path*", "permanent": false }
