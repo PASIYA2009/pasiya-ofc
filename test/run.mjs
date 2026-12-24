@@ -47,8 +47,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (m === 'PATCH') { db.set(decodeURIComponent(path.slice(1)), body.fields); return j({}); }
     if (m === 'POST') { const id = 'auto' + db.size; db.set(path.slice(1) + '/' + id, body.fields); return j({ name: 'x/' + id }); }
   }
-  if (url.includes('api.apify.com/v2/acts/confidential_gnat')) return j({ data: { id: 'run12345678', status: 'SUCCEEDED', defaultDatasetId: init.body.includes('"mp3"') ? 'a' : 'v' } });
-  if (url.includes('api.apify.com/v2/datasets/')) { const a = url.includes('/datasets/a/'); return j([{ videoId: 'dQw4w9WgXcQ', title: 'YT', downloadUrl: a ? 'https://ytm/128' : 'https://ytm/720' }]); }
+  if (url.includes('www.y4dl.com/api/convert')) return j({ title: 'YT', thumbnail: 'https://i.yt/thumb.jpg', videos: [{ quality: '720p', format: 'mp4', url: 'https://ytm/720', hasAudio: true }], audio: [{ quality: '128 kbps', format: 'mp3', url: 'https://ytm/128' }] });
   if (url.includes('scraper.example')) { SCRAPER_CALLS.push({ url, key: init.headers?.['x-api-key'], body: init.body }); return j({ success: true, platform: 'youtube', download: { filename: 'v.mp4', url: 'https://scraper.example/dl/tok', type: 'video', expiresInSec: 600 } }); }
   if (url.includes('drive.usercontent.google.com')) {
     if (url.includes('id=PRIVATEFILE')) return new Response('<html>Sign in accounts.google.com</html>', { headers: { 'content-type': 'text/html' } });
@@ -228,14 +227,14 @@ ok('news article (title, image, short excerpt)', r.s === 200 && r.b.result.artic
 r = await call(`/api/news/article?apikey=${KEY}&url=${encodeURIComponent('https://evil.example/news/1')}`, {}, fast); ok('news article other host -> 400', r.s === 400, r);
 r = await call(`/api/news/article?apikey=${KEY}&url=${encodeURIComponent('https://adaderana.lk.evil.com/news/1')}`, {}, fast); ok('news article lookalike host -> 400', r.s === 400, r);
 
-const D = (site, u, extra = '') => call(`/api/scraper/${site}/download?apikey=${KEY}&rightsConfirmed=true&url=${encodeURIComponent(u)}${extra}`, {}, site === 'youtube' ? { ...fast, APIFY_TOKEN: 't' } : fast);
+const D = (site, u, extra = '') => call(`/api/scraper/${site}/download?apikey=${KEY}&rightsConfirmed=true&url=${encodeURIComponent(u)}${extra}`, {}, fast);
 r = await D('tiktok', 'https://www.tiktok.com/@u/video/1'); ok('keyless tiktok download (HD)', r.s === 200 && r.b.result.download.url === 'https://cdn/tt_hd.mp4' && r.b.result.download.filename === 'tt vid.mp4', r);
 r = await D('tiktok', 'https://www.tiktok.com/@u/video/1', '&type=audio'); ok('keyless tiktok audio', r.s === 200 && r.b.result.download.url === 'https://www.tikwm.com/music/a.mp3' && r.b.result.download.ext === 'mp3', r);
 r = await D('tiktok', 'https://www.tiktok.com/@u/video/bad'); ok('tiktok lookup refused -> 404', r.s === 404, r);
 r = await D('facebook', 'https://www.facebook.com/watch/?v=123'); ok('keyless facebook download (og:video)', r.s === 200 && r.b.result.download.url === 'https://cdn/fb.mp4', r);
 r = await D('instagram', 'https://www.instagram.com/reel/abc/'); ok('instagram login wall -> 404', r.s === 404, r);
-r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download = apify (video)', r.s === 200 && r.b.result.download.url === 'https://ytm/720', r);
-r = await D('youtube', 'https://youtu.be/dQw4w9WgXcQ', '&type=audio'); ok('youtube download = apify (audio)', r.s === 200 && r.b.result.download.url === 'https://ytm/128', r);
+r = await D('youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); ok('youtube download = y4dl (video)', r.s === 200 && r.b.result.download.url === 'https://ytm/720', r);
+r = await D('youtube', 'https://youtu.be/dQw4w9WgXcQ', '&type=audio'); ok('youtube download = y4dl (audio)', r.s === 200 && r.b.result.download.url === 'https://ytm/128', r);
 // (sign-in restriction test removed: the old YouTube player source is no longer used for downloads)
 r = await D('youtube', 'https://evil.example/watch?v=dQw4w9WgXcQ'); ok('download wrong host -> 400', r.s === 400, r);
 for (const dead of ['sinhalasub/search', 'sinhalasub/details', 'sinhalasub/direct']) { r = await call(`/api/scraper/${dead}?apikey=${KEY}&query=x`, {}, user3); ok(`legacy removed: ${dead} -> 404`, r.s === 404, r); }

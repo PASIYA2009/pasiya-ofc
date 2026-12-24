@@ -71,7 +71,7 @@ Tests: `node test/run.mjs` (offline, mocked sites, no install needed).
 
 ## v4.3
 - **Redeploy no longer wipes your variables:** `wrangler.jsonc` now has `"keep_vars": true` and no placeholder values (a name listed in `vars` overrides the dashboard). Add keys in the dashboard as **Secret** type and they always survive.
-- **YouTube MP4 / MP3 / HD:** when YouTube blocks the Cloudflare IP, the API now tries public Piped / Invidious mirrors, then your `COBALT_API_URL`, then an Apify downloader actor (needs `APIFY_TOKEN`, override with `YT_APIFY_ACTOR`) before giving up.
+- **YouTube MP4 / MP3 / HD:** handled by the y4dl adapter in `scrapers/y4dl.js`; the configured endpoint and live response schema depend on the supplied y4dl service.
 - **Apify:** with `APIFY_TOKEN` set, Instagram (profile / posts / reels / hashtag), TikTok profile / comments, Facebook posts and X use Apify FIRST (free sources are the backup). Apify wait time raised from 22 s to 55 s.
 - Test: `node test/fallback.mjs`.
 
@@ -142,7 +142,7 @@ Import the repo in Vercel: Framework = Other, no build command, Output Directory
 (FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, FIREBASE_SERVICE_ACCOUNT_JSON, ADMIN_EMAIL, GEMINI_API_KEY, ...). `api/index.js` is the single function for every /api/* request.
 
 ## YouTube downloads
-All YouTube download APIs use `scrapers/ytapify.js` (Apify actor `confidential_gnat/youtube-video-downloader`, paid per use). Set `APIFY_TOKEN` and redeploy.
+YouTube downloads use `scrapers/y4dl.js` and the supplied y4dl conversion endpoint. YouTube search and details remain in `scrapers/youtube.js`. The y4dl endpoint shown in the supplied scraper (`https://www.y4dl.com/api/convert`) must remain compatible with its actual live response schema; the project adapter normalizes `videos` and `audio` / `audios` arrays. No `APIFY_TOKEN` is required for YouTube downloads.
 A slow download answers HTTP 202 with a job id: call again with the same parameters plus `&job=ID`. This replaces the older YouTube notes in this README.
 
 
