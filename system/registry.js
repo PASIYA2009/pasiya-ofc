@@ -51,7 +51,7 @@ const ALL = [ai, aiExtra, news, newsfeeds, search, weather, utility, extras, tv,
 export const ENDPOINTS = new Map(ALL.map((e) => {
   if (!e.remote) return [e.path, e];
   const fwd = forward('/v1/' + e.remote), own = e.run;
-  // YouTube download uses scrapers/y4dl.js
+  // YouTube download uses the built-in Y4DL integration.
   if (e.path === '/api/scraper/youtube/download') return [e.path, e];
   return [e.path, { ...e, run: own ? (p, env, req) => (env.SCRAPER_URL && env.SCRAPER_SHARED_SECRET ? fwd(p, env, req) : own(p, env, req)) : fwd }];
 }));
