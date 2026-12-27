@@ -422,8 +422,18 @@ $('loginBtn').onclick=async()=>{
 /* keep typed values when the panel repaints */
 ['botName','reaction','aiName','statusEmoji','callNumbers'].forEach(id=>$(id).addEventListener('input',()=>cur[id]=$(id).value));
 document.querySelectorAll('.sel').forEach(e=>e.onchange=()=>cur[e.id]=e.value);
-function showMedia(id,url){const e=$(id),ok=/^https?:\/\//i.test(url||'');e.classList.toggle('hidden',!ok);
-  if(!ok){e.removeAttribute('src');return}if(e.getAttribute('src')!==url)e.src=url}
+const MEDIA={audioView:['audio','audioState'],videoView:['video','videoState'],logoView:['logo','logoState']};
+async function showMedia(id,url){const e=$(id),[kind,state]=MEDIA[id];
+  if(!/^https?:\/\//i.test(url||'')){e.classList.add('hidden');e.removeAttribute('src');e.dataset.url='';return}
+  if(e.dataset.url===url){e.classList.toggle('hidden',!e.getAttribute('src'));return}
+  e.dataset.url=url;e.removeAttribute('src');e.classList.add('hidden');
+  let src=url,err='';
+  try{const r=await fetch(viaProxy(base)+'/api/user/file/'+kind+'?_t='+Date.now(),{headers:{Authorization:'Bearer '+token}});
+    if(r.ok&&!/text|json/.test(r.headers.get('content-type')||''))src=URL.createObjectURL(await r.blob());
+    else if(r.status===502)err=(await r.json()).error}catch{}
+  if(e.dataset.url!==url)return;
+  if(err){$(state).textContent='(saved, but preview failed: '+err+')';return}
+  e.src=src;e.classList.remove('hidden')}
 function applySaved(s,key){cur[key]=orig[key]=s[key];paint()}
 const FIELD={audio:'callAudio',video:'callVideo',logo:'botLogo'};
 document.querySelectorAll('.up').forEach(inp=>inp.onchange=async()=>{
