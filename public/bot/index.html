@@ -405,7 +405,12 @@ function paint(){
   $('botName').value=cur.botName||'';$('reaction').value=cur.reaction||'';$('aiName').value=cur.aiName||'';$('statusEmoji').value=cur.statusEmoji||''}
 document.querySelectorAll('.switch').forEach(b=>b.onclick=()=>{cur[b.dataset.key]=!cur[b.dataset.key];paint()});
 document.querySelectorAll('.seg[data-key] button').forEach(b=>b.onclick=()=>{cur[b.parentElement.dataset.key]=b.dataset.v;paint()});
-function showPanel(d){cur=derive(d.settings);$('nameView').textContent=cur.botName||'Your bot';$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('whoami').textContent='+'+d.phone+(d.server?' · '+d.server:'');paint()}
+let orig={};
+/* take server values for everything the user has not edited on this page */
+function merge(s){s=derive(s);for(const k in s)if(cur[k]===orig[k])cur[k]=s[k];orig={...s};$('nameView').textContent=s.botName||'Your bot';paint()}
+async function refresh(){if(!token||document.hidden||$('panel').classList.contains('hidden'))return;try{merge((await api('/api/user/me')).settings)}catch{}}
+setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);
+function showPanel(d){cur=derive(d.settings);orig={...cur};$('nameView').textContent=cur.botName||'Your bot';$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('whoami').textContent='+'+d.phone+(d.server?' · '+d.server:'');paint()}
 function logout(msg){token='';try{sessionStorage.removeItem('pm_token')}catch{}$('panel').classList.add('hidden');$('login').classList.remove('hidden');$('lpass').value='';if(msg)say('lmsg',msg,'error')}
 async function loadMe(){try{showPanel(await api('/api/user/me'))}catch(e){if(e.status===401||e.status===404)logout(token?e.message:'');else say('lmsg',e.message,'error')}}
 $('loginBtn').onclick=async()=>{
@@ -419,15 +424,18 @@ $('loginBtn').onclick=async()=>{
 document.querySelectorAll('.sel').forEach(e=>e.onchange=()=>cur[e.id]=e.value);
 function showMedia(id,url){const e=$(id),ok=/^https?:\/\//i.test(url||'');e.classList.toggle('hidden',!ok);
   if(!ok){e.removeAttribute('src');return}if(e.getAttribute('src')!==url)e.src=url}
-function applySaved(s,key){cur[key]=s[key];paint()}
+function applySaved(s,key){cur[key]=orig[key]=s[key];paint()}
 const FIELD={audio:'callAudio',video:'callVideo',logo:'botLogo'};
 document.querySelectorAll('.up').forEach(inp=>inp.onchange=async()=>{
   const file=inp.files[0],kind=inp.dataset.kind;if(!file)return;
   if(file.size>50*1024*1024){say('upMsg','That file is over 50 MB.','error');toast('File is over 50 MB');return}
   inp.disabled=true;say('upMsg','Uploading and converting… keep this page open.');toast('Uploading…');
   try{const server=viaProxy(base),h={Authorization:'Bearer '+token};
-    const r=await fetch(server+'/api/user/media/'+kind,{method:'POST',headers:{...h,'Content-Type':'application/octet-stream'},body:file});
-    const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Upload failed ('+r.status+'). Try a smaller file.');
+    const CH=3*1024*1024,parts=Math.ceil(file.size/CH),up=Date.now().toString(36)+Math.random().toString(36).slice(2,10);let d={};
+    for(let p=0;p<parts;p++){say('upMsg','Uploading '+(p+1)+'/'+parts+'…');
+      const r=await fetch(server+'/api/user/media/'+kind+'?upload='+up+'&part='+p+'&parts='+parts,{method:'POST',headers:{...h,'Content-Type':'application/octet-stream'},body:file.slice(p*CH,(p+1)*CH)});
+      d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Upload failed ('+r.status+').')}
+    say('upMsg','Converting… keep this page open.');
     for(let i=0;i<300;i++){await new Promise(z=>setTimeout(z,3000));
       const j=await(await fetch(server+'/api/user/media-job/'+d.job+'?_t='+Date.now(),{headers:h})).json();
       if(j.state==='working')continue;if(j.state!=='done')throw Error(j.error||'Upload failed.');
@@ -441,7 +449,9 @@ $('lpass').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click
 $('logout').onclick=()=>logout('');
 $('save').onclick=async()=>{
   $('save').disabled=true;say('smsg','');
-  try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify({...cur,callAudio:undefined,callVideo:undefined,botLogo:undefined,botName:$('botName').value,reaction:$('reaction').value,aiName:$('aiName').value,statusEmoji:$('statusEmoji').value,aiMode:aiModeOf()})});cur=derive(d.settings);$('nameView').textContent=cur.botName||'Your bot';paint();say('smsg','Saved. Your bot is updated ✅','good');toast('Settings saved')}
+  const now={...cur,botName:$('botName').value,reaction:$('reaction').value,aiName:$('aiName').value,statusEmoji:$('statusEmoji').value,aiMode:aiModeOf()},patch={};
+  for(const k in now)if(now[k]!==orig[k]&&!['callAudio','callVideo','botLogo','aiCmd','aiChat'].includes(k))patch[k]=now[k];
+  try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify(patch)});cur=derive(d.settings);orig={...cur};$('nameView').textContent=cur.botName||'Your bot';paint();say('smsg','Saved. Your bot will tell you on WhatsApp ✅','good');toast('Settings saved')}
   catch(e){if(e.status===401){logout(e.message)}else say('smsg',e.message,'error')}finally{$('save').disabled=false}};
 if(token)loadMe();
 </script><script>
