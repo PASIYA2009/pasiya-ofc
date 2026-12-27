@@ -255,9 +255,13 @@ requestAnimationFrame(f)}f()})();</script>
         <div style="padding:6px 0 4px"><label for="statusEmoji" style="margin-top:8px">Status reaction emojis <span class="small">(one or many, e.g. ❤️ 😍 🔥 · empty = default ❤️ 😍 🔥 😂 👍 …)</span></label><input id="statusEmoji" maxlength="60" placeholder="❤️ 😍 🔥"></div>
         <div class="sw"><div><b>Anti-delete</b><span>Send deleted messages (text, photos, videos…) to your bot chat</span></div><button class="switch" data-key="antiDelete" aria-label="Anti delete"></button></div>
         <div class="sw"><div><b>Fake quote</b><span>Branded quoted reply style</span></div><button class="switch" data-key="fakeQuote" aria-label="Fake quote"></button></div>
-        <button class="btn" id="save">Save settings</button>
-        <p class="msg" id="smsg"></p>
       </div>
+<div id="extra">
+<div class="card"><h3>📞 Auto call answer</h3><p class="sub">If you do not answer within 15 seconds, the bot answers calls from your listed numbers and plays your file.</p><div class="sw"><div><b>Voice calls</b><span>Needs call audio and at least one number</span></div><button class="switch" data-key="autoVoiceCall" aria-label="Voice calls"></button></div><div class="sw"><div><b>Video calls</b><span>Needs call video and at least one number</span></div><button class="switch" data-key="autoVideoCall" aria-label="Video calls"></button></div><label for="callNumbers">Numbers to answer (comma separated)</label><input id="callNumbers" placeholder="0771234567, 94712345678"><label>Voice call audio <span class="small" id="audioState"></span></label><input type="file" class="up" data-kind="audio" accept="audio/*"><button class="btn ghost rm" data-kind="audio" style="margin-top:8px">Remove</button><label>Video call video <span class="small" id="videoState"></span></label><input type="file" class="up" data-kind="video" accept="video/*"><button class="btn ghost rm" data-kind="video" style="margin-top:8px">Remove</button><p class="sub" style="margin-top:12px">Files up to 50 MB. The first 5 minutes are played.</p><button class="btn ghost" id="callCheck">Check call status</button><p class="msg" id="upMsg"></p></div>
+<div class="card"><h3>More automation</h3><div class="sw"><div><b>Auto view once</b><span>Send view-once messages to your bot chat</span></div><button class="switch" data-key="autoViewOnce" aria-label="Auto view once"></button></div><div class="sw"><div><b>Welcome message</b><span>Greet new private chats</span></div><button class="switch" data-key="welcomeOn" aria-label="Welcome message"></button></div><div class="sw"><div><b>Auto reply</b><span>Your keyword replies</span></div><button class="switch" data-key="autoReply" aria-label="Auto reply"></button></div><div class="sw"><div><b>New Year reply</b><span>Automatic New Year wishes</span></div><button class="switch" data-key="newYearOn" aria-label="New Year reply"></button></div><label>Bot logo <span class="small" id="logoState"></span></label><input type="file" class="up" data-kind="logo" accept="image/*"><button class="btn ghost rm" data-kind="logo" style="margin-top:8px">Remove</button></div>
+<div class="card"><h3>🌟 Premium sticker react</h3><div class="sw"><div><b>Premium sticker react</b><span>React with your saved stickers</span></div><button class="switch" data-key="premiumSticker" aria-label="Premium sticker react"></button></div><div class="two"><div><label for="premiumStickerWhere">Where</label><select class="sel" id="premiumStickerWhere"><option value="public">Public</option><option value="private">Private</option><option value="grouponly">Groups</option><option value="inboxonly">Inbox only</option></select></div><div><label for="premiumStickerFor">React to</label><select class="sel" id="premiumStickerFor"><option value="normal">Normal messages</option><option value="all">All messages</option><option value="commands">Commands only</option></select></div><div><label for="premiumStickerCount">Stickers per message</label><select class="sel" id="premiumStickerCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="random">random</option></select></div><div><label for="premiumStickerOrder">Order</label><select class="sel" id="premiumStickerOrder"><option value="random">Random</option><option value="order">In order</option></select></div><div><label for="premiumStickerStyle">Style</label><select class="sel" id="premiumStickerStyle"><option value="reaction">On the message</option><option value="chat">Sticker reply</option></select></div><div><label for="premiumStickerCollect">Collect stickers</label><select class="sel" id="premiumStickerCollect"><option value="all">From everyone</option><option value="mine">Only mine</option><option value="off">Off</option></select></div><div><label for="premiumStickerFrom">Sticker list</label><select class="sel" id="premiumStickerFrom"><option value="both">Mine + shared</option><option value="mine">My favourites</option><option value="shared">Shared only</option></select></div></div></div>
+</div>
+      <div class="card"><button class="btn" id="save" style="margin:0">Save settings</button><p class="msg" id="smsg"></p></div>
     </div>
   </section>
 </main>
@@ -394,6 +398,9 @@ function aiModeOf(){return cur.aiCmd&&cur.aiChat?'both':cur.aiChat?'chat':cur.ai
 function paint(){
   document.querySelectorAll('.switch').forEach(b=>b.classList.toggle('on',!!cur[b.dataset.key]));
   document.querySelectorAll('.seg[data-key]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('active',cur[s.dataset.key]===b.dataset.v)));
+  document.querySelectorAll('.sel').forEach(e=>e.value=cur[e.id]||e.options[0].value);$('callNumbers').value=cur.callNumbers||'';
+  $('extra').classList.toggle('hidden',cur.autoVoiceCall===undefined);
+  for(const [k,f] of [['audio','callAudio'],['video','callVideo'],['logo','botLogo']])$(k+'State').textContent=cur[f]?'(saved ✅)':'(not set)';
   $('botName').value=cur.botName||'';$('reaction').value=cur.reaction||'';$('aiName').value=cur.aiName||'';$('statusEmoji').value=cur.statusEmoji||''}
 document.querySelectorAll('.switch').forEach(b=>b.onclick=()=>{cur[b.dataset.key]=!cur[b.dataset.key];paint()});
 document.querySelectorAll('.seg[data-key] button').forEach(b=>b.onclick=()=>{cur[b.parentElement.dataset.key]=b.dataset.v;paint()});
@@ -406,11 +413,32 @@ $('loginBtn').onclick=async()=>{
   $('loginBtn').disabled=true;say('lmsg','');
   try{const d=await api('/api/user/login',{method:'POST',body:JSON.stringify({phone,password})});token=d.token;try{sessionStorage.setItem('pm_token',token)}catch{};await loadMe();toast('Welcome back 👋')}
   catch(e){say('lmsg',e.message,'error')}finally{$('loginBtn').disabled=false}};
+/* keep typed values when the panel repaints */
+['botName','reaction','aiName','statusEmoji','callNumbers'].forEach(id=>$(id).addEventListener('input',()=>cur[id]=$(id).value));
+document.querySelectorAll('.sel').forEach(e=>e.onchange=()=>cur[e.id]=e.value);
+function applySaved(s,key){cur[key]=s[key];paint()}
+const FIELD={audio:'callAudio',video:'callVideo',logo:'botLogo'};
+document.querySelectorAll('.up').forEach(inp=>inp.onchange=async()=>{
+  const file=inp.files[0],kind=inp.dataset.kind;if(!file)return;
+  if(file.size>50*1024*1024){say('upMsg','That file is over 50 MB.','error');toast('File is over 50 MB');return}
+  inp.disabled=true;say('upMsg','Uploading and converting… keep this page open.');toast('Uploading…');
+  try{const server=viaProxy(base),h={Authorization:'Bearer '+token};
+    const r=await fetch(server+'/api/user/media/'+kind,{method:'POST',headers:{...h,'Content-Type':'application/octet-stream'},body:file});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Upload failed ('+r.status+'). Try a smaller file.');
+    for(let i=0;i<300;i++){await new Promise(z=>setTimeout(z,3000));
+      const j=await(await fetch(server+'/api/user/media-job/'+d.job+'?_t='+Date.now(),{headers:h})).json();
+      if(j.state==='working')continue;if(j.state!=='done')throw Error(j.error||'Upload failed.');
+      applySaved(j.settings,FIELD[kind]);say('upMsg','Saved ✅','good');toast('File saved');return}
+    throw Error('Still working. Reload the page in a few minutes.')}
+  catch(e){say('upMsg',e.message,'error');toast(e.message)}finally{inp.disabled=false;inp.value=''}});
+document.querySelectorAll('.rm').forEach(b=>b.onclick=async()=>{const k=FIELD[b.dataset.kind];
+  try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify({[k]:''})});applySaved(d.settings,k);toast('Removed')}catch(e){toast(e.message)}});
+$('callCheck').onclick=async()=>{try{say('upMsg',(await api('/api/user/call-check')).report)}catch(e){say('upMsg',e.message,'error')}};
 $('lpass').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
 $('logout').onclick=()=>logout('');
 $('save').onclick=async()=>{
   $('save').disabled=true;say('smsg','');
-  try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify({...cur,botName:$('botName').value,reaction:$('reaction').value,aiName:$('aiName').value,statusEmoji:$('statusEmoji').value,aiMode:aiModeOf()})});cur=derive(d.settings);paint();say('smsg','Saved. Your bot is updated ✅','good');toast('Settings saved')}
+  try{const d=await api('/api/user/settings',{method:'POST',body:JSON.stringify({...cur,callAudio:undefined,callVideo:undefined,botLogo:undefined,botName:$('botName').value,reaction:$('reaction').value,aiName:$('aiName').value,statusEmoji:$('statusEmoji').value,aiMode:aiModeOf()})});cur=derive(d.settings);paint();say('smsg','Saved. Your bot is updated ✅','good');toast('Settings saved')}
   catch(e){if(e.status===401){logout(e.message)}else say('smsg',e.message,'error')}finally{$('save').disabled=false}};
 if(token)loadMe();
 </script><script>
