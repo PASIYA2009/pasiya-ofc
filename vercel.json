@@ -35,15 +35,15 @@
     },
     {
       "source": "/api",
-      "destination": "https://YOUR-API-DOMAIN/api"
+      "destination": "https://pasiya-api-server-2.eshandinujaya86.workers.dev/api"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://YOUR-API-DOMAIN/api/:path*"
+      "destination": "https://pasiya-api-server-2.eshandinujaya86.workers.dev/api/:path*"
     },
     {
       "source": "/apisite/:path*",
-      "destination": "https://YOUR-API-DOMAIN/apisite/:path*"
+      "destination": "https://pasiya-api-server-2.eshandinujaya86.workers.dev/apisite/:path*"
     }
   ]
 }
