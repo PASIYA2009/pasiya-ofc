@@ -267,7 +267,7 @@ requestAnimationFrame(f)}f()})();</script>
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="/bot/config.js?v=11"></script><script>const normApi=u=>String(u||'').trim().replace(/\/+$/,'');const viaProxy=u=>{if(/^http:\/\//i.test(u)&&location.protocol==='https:')return location.origin+'/hproxy/'+btoa(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return u};let bases=(Array.isArray(window.PASIYA_API_BASES)?window.PASIYA_API_BASES:[window.PASIYA_API_BASE]).map(normApi).filter(u=>u&&!/YOUR[-_ ]/i.test(u));try{const q=new URLSearchParams(location.search).get('api');if(q){const v=normApi(q);bases=[v,...bases.filter(x=>x!==v)]}}catch{}try{const last=normApi(localStorage.getItem('pm_active_api'));if(last&&bases.includes(last))bases=[last,...bases.filter(x=>x!==last)]}catch{}let base=bases[0]||'';const $=id=>document.getElementById(id);
+<script src="/bot/config.js?v=12"></script><script>const normApi=u=>String(u||'').trim().replace(/\/+$/,'');const viaProxy=u=>{if(/^http:\/\//i.test(u)&&location.protocol==='https:')return location.origin+'/hproxy/'+btoa(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return u};let bases=(Array.isArray(window.PASIYA_API_BASES)?window.PASIYA_API_BASES:[window.PASIYA_API_BASE]).map(normApi).filter(u=>u&&!/YOUR[-_ ]/i.test(u));if(!bases.length)bases=['https://3000-agrjei73c43hmvf753v7cg2qj4.instabox.tech','http://pasiya-md.duckdns.org:24214'];try{const q=new URLSearchParams(location.search).get('api');if(q){const v=normApi(q);bases=[v,...bases.filter(x=>x!==v)]}}catch{}try{const last=normApi(localStorage.getItem('pm_active_api'));if(last&&bases.includes(last))bases=[last,...bases.filter(x=>x!==last)]}catch{}let base=bases[0]||'';const $=id=>document.getElementById(id);
 let token='';try{token=sessionStorage.getItem('pm_token')||''}catch{}
 let cur={},timer=null;
 let usePost=true;
@@ -277,12 +277,13 @@ async function callAt(server,path,opt,asGet){
   let url=viaProxy(server)+path,init={...opt,headers:h};
   if(asGet){url+=(path.includes('?')?'&':'?')+(opt.body?'_b='+encodeURIComponent(opt.body)+'&':'')+'_t='+Date.now();init={method:'GET',headers:token?{Authorization:'Bearer '+token}:{}}}
   let r;try{r=await fetch(url,init)}catch{const e=Error('Cannot reach '+server+'. Trying the next configured bot server…');e.proxy=true;throw e}
-  let d={};try{d=await r.json()}catch{}
+  let d=null;try{d=await r.json()}catch{}
+  if(!d||typeof d!=='object'||(!r.ok&&!d.error)){const e=Error(server+' is not answering as a bot server ('+r.status+').');e.proxy=true;e.status=r.status;throw e}
   if(r.status===202)return{...d,pending:true};
   if(proxyFail(r,d)){const e=Error(d.error||'Bot server unavailable ('+r.status+').');e.proxy=true;e.status=r.status;throw e}
   if(!r.ok){const e=Error(d.error||'Request failed ('+r.status+')');e.status=r.status;throw e}return d}
 async function api(path,opt={}){
-  if(!bases.length)throw Error('Set both bot server URLs in config.js (PASIYA_API_BASES).');
+  if(!bases.length)throw Error('Add your bot server URLs to config.js (PASIYA_API_BASES).');
   const isPost=(opt.method||'GET')==='POST';let last;
   for(const server of [base,...bases.filter(x=>x!==base)]){
     try{
@@ -298,7 +299,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');cle
 function say(id,t,k){const e=$(id);e.textContent=t||'';e.className='msg'+(k?' '+k:'')}
 let hint='';
 async function stats(){
-  if(!bases.length){hint='Add the Hostless and Altare bot URLs to PASIYA_API_BASES in config.js.';$('pill').className='pill off';$('status').textContent='Offline';return}
+  if(!bases.length){hint='Add your bot server URLs to PASIYA_API_BASES in config.js.';$('pill').className='pill off';$('status').textContent='Offline';return}
   try{const d=await api('/api/stats');let ready=true;hint='';
     try{const h=await(await fetch(viaProxy(base)+'/health?_t='+Date.now())).json();ready=h.ready!==false;hint=(h.hints||[]).join(' ')}catch{}
     $('pill').className='pill '+(ready?'on':'off');
@@ -307,7 +308,7 @@ async function stats(){
 const why=m=>m+(hint?'\n\n🔎 '+hint:'');
 stats();setInterval(stats,10000);
 /* ---- live status: every bot server (online/offline + bots count) ---- */
-const srvName=(u,i)=>{try{const h=new URL(u).hostname;if(/hostless/i.test(h))return'Hostless';if(/railway/i.test(h))return'Railway';if(/altare/i.test(h))return'Altare';return h.split('.')[0]}catch{return'Server '+(i+1)}};
+const srvName=(u,i)=>{try{const h=new URL(u).hostname;if(/instabox/i.test(h))return'Instabox';if(/duckdns/i.test(h))return'Solar';return h.split('.')[0]}catch{return'Server '+(i+1)}};
 /* real bot count of one server: reads whichever field the bot API sends */
 function botCount(d){
   if(!d||typeof d!=='object')return 0;
