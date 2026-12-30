@@ -49,3 +49,18 @@
 .ps-terminal.is-typing .ps-term-head-dot{animation:psTermBlink .5s steps(2) infinite}
 @media(max-width:650px){.ps-term-log{max-height:300px}.ps-term-row.art{font-size:9.5px}.ps-term-row.out .k{min-width:78px}}
 @media(prefers-reduced-motion:reduce){.ps-anim:not(.in){opacity:1!important}.ps-anim.in,.comment,.section-heading.in .line{animation:none!important}}
+
+/* == light theme (auto) == */
+:where(:root[data-theme=light]) .ps-footer{background:none!important;box-shadow:none!important;border-radius:0!important}
+:where(:root[data-theme=light]) .ps-term-log{scrollbar-color:rgba(85,231,255,.35) transparent}
+:where(:root[data-theme=light]) .ps-term-log::-webkit-scrollbar-thumb{background:rgba(85,231,255,.3);border-radius:9px}
+:where(:root[data-theme=light]) .ps-term-row.out{color:#354c6e}
+:where(:root[data-theme=light]) .ps-term-row.out strong{color:#b99cff}
+:where(:root[data-theme=light]) .ps-term-row.art{color:var(--px-cyan,#55e7ff)}
+:where(:root[data-theme=light]) .ps-term-row.ok{color:#61e8b0}
+:where(:root[data-theme=light]) .ps-term-row.warn{color:#ffc45e}
+:where(:root[data-theme=light]) .ps-term-row.out .k{color:#72dfff}
+:where(:root[data-theme=light]) .ps-term-row.out .d{color:#68809f}
+:where(:root[data-theme=light]) .ps-term-row.out em{color:#5be8c0}
+:where(:root[data-theme=light]) .ps-term-link{color:#8eeaff}
+:where(:root[data-theme=light]) .ps-term-link:hover{color:#121212}

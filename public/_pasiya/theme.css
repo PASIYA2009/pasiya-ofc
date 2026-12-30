@@ -50,3 +50,37 @@ td,th{border-color:rgba(255,255,255,.07)!important}
 
 @keyframes ps-shine{to{background-position:250% center}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--ps-bg:#edeff9;--ps-card:rgba(244,246,251,0.72);--ps-border:rgba(var(--a-rgb),.16);--ps-cyan:var(--a);--ps-green:var(--b);--ps-text:#070d1d;--ps-muted:#4c5874}
+html:where([data-theme=light]){background:radial-gradient(circle at 50% -5%,color-mix(in srgb,var(--a) 14%,#edf0fa) 0,#f1f4fb 25%,var(--ps-bg) 55%,#e9ecf8 100%)!important;background-color:#edeff9!important}
+:where(:root[data-theme=light]) body{background:transparent!important;color:var(--ps-text)!important}
+html:where([data-theme=light])::before,html:where([data-theme=light])::after{border-radius:50%}
+html:where([data-theme=light])::before{background:var(--ps-cyan)}
+html:where([data-theme=light])::after{background:var(--ps-green)}
+:where(:root[data-theme=light]) ::selection{background:rgba(var(--a-rgb),.3)}
+:where(:root[data-theme=light]) *{scrollbar-color:rgba(var(--a-rgb),.35) transparent}
+:where(:root[data-theme=light]) h1,:where(:root[data-theme=light]) h2,:where(:root[data-theme=light]) h3,:where(:root[data-theme=light]) h4{color:var(--ps-text)!important}
+:where(:root[data-theme=light]) h1{background:linear-gradient(90deg,#121212,var(--ps-cyan),var(--ps-green),#121212)!important;background-size:250% auto!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+:where(:root[data-theme=light]) p,:where(:root[data-theme=light]) li,:where(:root[data-theme=light]) label,:where(:root[data-theme=light]) small,:where(:root[data-theme=light]) span{border-color:var(--ps-border)}
+:where(:root[data-theme=light]) p,:where(:root[data-theme=light]) small{color:var(--ps-muted)}
+:where(:root[data-theme=light]) a{color:var(--ps-cyan)}
+:where(:root[data-theme=light]) a:hover{color:var(--ps-green)}
+:where(:root[data-theme=light]) hr{border-color:rgba(var(--a-rgb),.12)!important}
+:where(:root[data-theme=light]) main,:where(:root[data-theme=light]) section,:where(:root[data-theme=light]) article,:where(:root[data-theme=light]) footer,:where(:root[data-theme=light]) .app,:where(:root[data-theme=light]) .layout,:where(:root[data-theme=light]) .wrapper,:where(:root[data-theme=light]) .container,:where(:root[data-theme=light]) [class*="content"],:where(:root[data-theme=light]) [class*="main"]{background-color:transparent!important}
+:where(:root[data-theme=light]) header,:where(:root[data-theme=light]) nav,:where(:root[data-theme=light]) aside,:where(:root[data-theme=light]) dialog,:where(:root[data-theme=light]) [class*="card"],:where(:root[data-theme=light]) [class*="panel"],:where(:root[data-theme=light]) [class*="modal"],:where(:root[data-theme=light]) [class*="box"],:where(:root[data-theme=light]) [class*="sidebar"],:where(:root[data-theme=light]) [class*="topbar"],:where(:root[data-theme=light]) [class*="stat"],:where(:root[data-theme=light]) table{background:var(--ps-card)!important;border-color:var(--ps-border)!important}
+:where(:root[data-theme=light]) header,:where(:root[data-theme=light]) [class*="topbar"]{box-shadow:0 12px 45px rgba(27,42,74,0.084)}
+:where(:root[data-theme=light]) [class*="card"],:where(:root[data-theme=light]) [class*="panel"],:where(:root[data-theme=light]) dialog,:where(:root[data-theme=light]) [class*="modal"]{border-radius:18px}
+:where(:root[data-theme=light]) [class*="card"]:hover{border-color:rgba(var(--a-rgb),.45)!important;box-shadow:0 14px 35px rgba(var(--a-rgb),.08)}
+:where(:root[data-theme=light]) input,:where(:root[data-theme=light]) textarea,:where(:root[data-theme=light]) select{background:rgba(237,237,237,0.32)!important;color:#121212!important;border:1px solid rgba(18,18,18,0.1)!important;border-radius:12px!important;outline:none!important}
+:where(:root[data-theme=light]) input:focus,:where(:root[data-theme=light]) textarea:focus,:where(:root[data-theme=light]) select:focus{border-color:rgba(var(--a-rgb),.55)!important;box-shadow:0 0 0 3px rgba(var(--a-rgb),.1)}
+:where(:root[data-theme=light]) ::placeholder{color:#7783a0!important}
+:where(:root[data-theme=light]) button,:where(:root[data-theme=light]) [class*="btn"],:where(:root[data-theme=light]) input[type=button],:where(:root[data-theme=light]) input[type=submit],:where(:root[data-theme=light]) a[role=button]{border-radius:12px!important}
+:where(:root[data-theme=light]) button:not([class*="primary"]):not([type=submit]),:where(:root[data-theme=light]) [class*="btn"]:not([class*="primary"]){background:rgba(18,18,18,0.04)!important;color:var(--ps-text)!important;border:1px solid rgba(var(--a-rgb),.22)!important}
+:where(:root[data-theme=light]) button:hover,:where(:root[data-theme=light]) [class*="btn"]:hover{border-color:rgba(var(--a-rgb),.55)!important}
+:where(:root[data-theme=light]) button[type=submit],:where(:root[data-theme=light]) input[type=submit],:where(:root[data-theme=light]) [class*="primary"],:where(:root[data-theme=light]) [class*="cta"]{background:linear-gradient(90deg,var(--ps-cyan),var(--ps-green))!important;color:var(--on-a)!important;border:0!important;box-shadow:0 8px 24px rgba(var(--a-rgb),.18)}
+:where(:root[data-theme=light]) button[type=submit]:hover,:where(:root[data-theme=light]) [class*="primary"]:hover{box-shadow:0 10px 30px rgba(var(--a-rgb),.28)}
+:where(:root[data-theme=light]) button:focus-visible,:where(:root[data-theme=light]) a:focus-visible,:where(:root[data-theme=light]) input:focus-visible{outline:2px solid var(--ps-cyan)!important;outline-offset:2px}
+:where(:root[data-theme=light]) pre,:where(:root[data-theme=light]) [class*="terminal"],:where(:root[data-theme=light]) [class*="code"]{background:rgba(237,237,237,0.45)!important;border:1px solid rgba(var(--a-rgb),.14)!important;border-radius:14px;color:#081221!important}
+:where(:root[data-theme=light]) th{color:var(--ps-cyan)!important;background:rgba(var(--a-rgb),.05)!important}
+:where(:root[data-theme=light]) td,:where(:root[data-theme=light]) th{border-color:rgba(18,18,18,0.07)!important}

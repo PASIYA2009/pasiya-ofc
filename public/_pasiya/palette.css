@@ -11,3 +11,16 @@
 :root[data-accent=lime]{--logo-hue:-123deg;--a:#84cc16;--b:#84cc16;--a-rgb:132,204,22;--b-rgb:132,204,22;--on-a:#0a1400}
 :root{--primary:var(--a);--violet:var(--b);--on-primary:var(--on-a)}
 :root[data-theme=light]{--primary:color-mix(in srgb,var(--a) 78%,#000);--violet:color-mix(in srgb,var(--b) 80%,#000);--on-primary:#fff}
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--logo-hue:-12deg;--a:#12a5c7;--b:#12a5c7;--a-rgb:18,165,199;--b-rgb:18,165,199;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=teal]{--logo-hue:-12deg;--a:#12a5c7;--b:#12a5c7;--a-rgb:18,165,199;--b-rgb:18,165,199;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=blue]{--logo-hue:5deg;--a:#2f7df6;--b:#2f7df6;--a-rgb:47,125,246;--b-rgb:47,125,246;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=purple]{--logo-hue:58deg;--a:#a371f7;--b:#a371f7;--a-rgb:163,113,247;--b-rgb:163,113,247;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=green]{--logo-hue:-47deg;--a:#14c78a;--b:#14c78a;--a-rgb:20,199,138;--b-rgb:20,199,138;--on-a:#ecfaf5}
+:root:where([data-theme=light])[data-accent=amber]{--logo-hue:-169deg;--a:#f5a524;--b:#f5a524;--a-rgb:245,165,36;--b-rgb:245,165,36;--on-a:#faf2ea}
+:root:where([data-theme=light])[data-accent=red]{--logo-hue:148deg;--a:#f04b5b;--b:#f04b5b;--a-rgb:240,75,91;--b-rgb:240,75,91;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=pink]{--logo-hue:123deg;--a:#ec4899;--b:#ec4899;--a-rgb:236,72,153;--b-rgb:236,72,153;--on-a:#121212}
+:root:where([data-theme=light])[data-accent=cyan]{--logo-hue:-20deg;--a:#22d3ee;--b:#22d3ee;--a-rgb:34,211,238;--b-rgb:34,211,238;--on-a:#e8f5f9}
+:root:where([data-theme=light])[data-accent=lime]{--logo-hue:-123deg;--a:#84cc16;--b:#84cc16;--a-rgb:132,204,22;--b-rgb:132,204,22;--on-a:#f5fbef}
+:root:where([data-theme=light]){--primary:var(--a);--violet:var(--b);--on-primary:var(--on-a)}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script src="/_pasiya/mode.js?v=1t"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Music Admin | PASIYA OFC</title>
 <meta name="robots" content="noindex">
@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/_pasiya/palette.css">
 <script>try{var d=document.documentElement,L=localStorage;d.dataset.accent=L.getItem("pasiya_accent")||L.getItem("pasiya_def_accent")||"blue"}catch(e){}</script>
-<link rel="stylesheet" href="/_pasiya/shell.css?v=20261215b">
+<link rel="stylesheet" href="/_pasiya/shell.css?v=20261215bt">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -41,8 +41,32 @@ input:focus{border-color:rgba(var(--a-rgb),.55);box-shadow:0 0 0 3px rgba(var(--
 .sw.on{background:linear-gradient(90deg,var(--a),var(--b))}.sw.on::after{left:23px}
 .empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}
 [hidden]{display:none!important}
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--bg:#edeff9;--card:rgba(244,246,251,0.72);--border:rgba(var(--a-rgb),.18);--text:#070d1d;--muted:#4c5874}
+html:where([data-theme=light]){background:#edeff9}
+:where(:root[data-theme=light]) body{background:transparent!important;color:var(--text)}
+:where(:root[data-theme=light]) h1 span{background:linear-gradient(90deg,var(--a),var(--b));background-clip:text;color:transparent}
+:where(:root[data-theme=light]) .sub{color:var(--muted)}
+:where(:root[data-theme=light]) .card{border:1px solid var(--border);border-radius:18px;background:var(--card)}
+:where(:root[data-theme=light]) label{color:var(--muted)}
+:where(:root[data-theme=light]) input[type=text],:where(:root[data-theme=light]) input[type=password],:where(:root[data-theme=light]) input[type=file]{border:1px solid rgba(18,18,18,0.1);border-radius:12px;background:rgba(237,237,237,0.32);color:#121212;outline:none}
+:where(:root[data-theme=light]) input:focus{border-color:rgba(var(--a-rgb),.55);box-shadow:0 0 0 3px rgba(var(--a-rgb),.1)}
+:where(:root[data-theme=light]) .btn{border:1px solid rgba(var(--a-rgb),.28);border-radius:12px;background:rgba(18,18,18,0.05);color:var(--text)}
+:where(:root[data-theme=light]) .btn:hover:not(:disabled){border-color:rgba(var(--a-rgb),.65)}
+:where(:root[data-theme=light]) .btn.primary{border:0;color:var(--on-a);background:linear-gradient(90deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .btn.danger{color:#ff9a9a;border-color:rgba(255,90,90,.35)}
+:where(:root[data-theme=light]) .msg{border-radius:12px;border:1px solid var(--border);background:rgba(237,237,237,0.28);color:var(--muted)}
+:where(:root[data-theme=light]) .msg.err{border-color:rgba(255,90,90,.45);color:#ff9a9a}
+:where(:root[data-theme=light]) .msg.ok{border-color:rgba(var(--a-rgb),.45);color:var(--text)}
+:where(:root[data-theme=light]) .song{border:1px solid rgba(18,18,18,0.07);border-radius:14px;background:rgba(237,237,237,0.22)}
+:where(:root[data-theme=light]) .song .t small{color:var(--muted)}
+:where(:root[data-theme=light]) .sw{border:0;border-radius:99px;background:rgba(18,18,18,0.14)}
+:where(:root[data-theme=light]) .sw::after{border-radius:50%;background:#121212}
+:where(:root[data-theme=light]) .sw.on{background:linear-gradient(90deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .empty{color:var(--muted)}
 </style>
-<script>window.PS_ROLE="ofc"</script><script src="/_pasiya/shell.js?v=20261215a" defer></script>
+<script>window.PS_ROLE="ofc"</script><script src="/_pasiya/shell.js?v=20261215at" defer></script>
 </head>
 <body>
 <main class="wrap">

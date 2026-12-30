@@ -109,3 +109,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 /* shared animated background + top bar live in /_pasiya/shell.js */
 body{background:transparent!important}
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--bg:#edeff9;--card:rgba(244,246,251,0.72);--border:rgba(var(--a-rgb),.16);--cyan:var(--a);--green:var(--b);--text:#070d1d;--muted:#4c5874}
+:where(:root[data-theme=light]) body{color:var(--text);background:radial-gradient(circle at 50% -5%,color-mix(in srgb,var(--a) 14%,#edf0fa) 0,#f1f4fb 25%,var(--bg) 55%,#e9ecf8 100%);background-color:#edeff9}
+:where(:root[data-theme=light]) ::selection{background:rgba(var(--a-rgb),.3)}
+:where(:root[data-theme=light]) *{scrollbar-color:rgba(var(--a-rgb),.35) transparent}
+:where(:root[data-theme=light]) .glow{border-radius:50%}
+:where(:root[data-theme=light]) .glow-one{background:var(--cyan)}
+:where(:root[data-theme=light]) .glow-two{background:var(--green)}
+:where(:root[data-theme=light]) .hero h1{background:linear-gradient(90deg,#121212,var(--cyan),var(--green),#121212);background-size:250% auto;background-clip:text;-webkit-text-fill-color:transparent}
+:where(:root[data-theme=light]) .hero p{color:var(--muted)}
+:where(:root[data-theme=light]) .card{border:1px solid var(--border);border-radius:18px;background:var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+:where(:root[data-theme=light]) .card h2 small{color:var(--muted)}
+:where(:root[data-theme=light]) .num{border-radius:8px;color:var(--on-a);background:linear-gradient(135deg,var(--cyan),var(--green))}
+:where(:root[data-theme=light]) .tab{border:1px solid rgba(var(--a-rgb),.2);border-radius:12px;background:rgba(18,18,18,0.04);color:var(--text)}
+:where(:root[data-theme=light]) .tab:hover{border-color:rgba(var(--a-rgb),.55)}
+:where(:root[data-theme=light]) .tab.active{color:var(--on-a);border-color:transparent;background:linear-gradient(90deg,var(--cyan),var(--green))}
+:where(:root[data-theme=light]) label{color:var(--muted)}
+:where(:root[data-theme=light]) label.check{color:var(--text)}
+:where(:root[data-theme=light]) input[type=text],:where(:root[data-theme=light]) input[type=tel],:where(:root[data-theme=light]) input[type=email],:where(:root[data-theme=light]) textarea,:where(:root[data-theme=light]) select{border:1px solid rgba(18,18,18,0.1);border-radius:12px;background:rgba(237,237,237,0.32);color:#121212;outline:none}
+:where(:root[data-theme=light]) input:focus,:where(:root[data-theme=light]) textarea:focus,:where(:root[data-theme=light]) select:focus{border-color:rgba(var(--a-rgb),.55);box-shadow:0 0 0 3px rgba(var(--a-rgb),.1)}
+:where(:root[data-theme=light]) ::placeholder{color:#7783a0}
+:where(:root[data-theme=light]) select option{background:#f1f4fb;color:#121212}
+:where(:root[data-theme=light]) input[type=color]{border:1px solid rgba(18,18,18,0.1);border-radius:12px;background:rgba(237,237,237,0.32)}
+:where(:root[data-theme=light]) output{color:var(--cyan)}
+:where(:root[data-theme=light]) .swatches button{border:1px solid rgba(var(--a-rgb),.22);border-radius:12px;background:rgba(18,18,18,0.04)}
+:where(:root[data-theme=light]) .swatches button:hover{border-color:rgba(var(--a-rgb),.7)}
+:where(:root[data-theme=light]) .swatches i{border-radius:8px}
+:where(:root[data-theme=light]) .drop{border:1.5px dashed rgba(var(--a-rgb),.35);border-radius:16px;background:rgba(var(--a-rgb),.04)}
+:where(:root[data-theme=light]) .drop:hover,:where(:root[data-theme=light]) .drop.over{border-color:var(--cyan);background:rgba(var(--a-rgb),.09)}
+:where(:root[data-theme=light]) .drop i{color:var(--cyan)}
+:where(:root[data-theme=light]) .drop b{color:var(--text)}
+:where(:root[data-theme=light]) .drop small{color:var(--muted)}
+:where(:root[data-theme=light]) .hint{color:var(--muted)}
+:where(:root[data-theme=light]) .btn{border:1px solid rgba(var(--a-rgb),.25);border-radius:12px;background:rgba(18,18,18,0.04);color:var(--text)}
+:where(:root[data-theme=light]) .btn:hover:not(:disabled){border-color:rgba(var(--a-rgb),.6)}
+:where(:root[data-theme=light]) .btn.primary{border:0;color:var(--on-a);background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 8px 24px rgba(var(--a-rgb),.18)}
+:where(:root[data-theme=light]) .btn.wide{border-color:rgba(var(--b-rgb),.4)}
+:where(:root[data-theme=light]) .link-btn{border:0;background:none;color:var(--muted)}
+:where(:root[data-theme=light]) .link-btn:hover{color:var(--cyan)}
+:where(:root[data-theme=light]) .preview{border-radius:14px;background-color:#f1f8fa;background-image:linear-gradient(45deg,rgba(18,18,18,0.04) 25%,transparent 25%,transparent 75%,rgba(18,18,18,0.04) 75%),linear-gradient(45deg,rgba(18,18,18,0.04) 25%,transparent 25%,transparent 75%,rgba(18,18,18,0.04) 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+:where(:root[data-theme=light]) .preview .empty{color:var(--muted)}
+:where(:root[data-theme=light]) .warn{border:1px solid rgba(255,196,0,.35);border-radius:12px;background:rgba(255,196,0,.07);color:#ffd866}
+:where(:root[data-theme=light]) .warn.bad{border-color:rgba(255,90,90,.45);background:rgba(255,90,90,.08);color:#ff9a9a}
+:where(:root[data-theme=light]) .status{border:1px solid var(--border);border-radius:12px;background:rgba(237,237,237,0.28);color:var(--muted)}
+:where(:root[data-theme=light]) .status.ok{border-color:rgba(var(--b-rgb),.4);color:var(--text)}
+:where(:root[data-theme=light]) .status.err{border-color:rgba(255,90,90,.45);color:#ff9a9a}
+:where(:root[data-theme=light]) .status a{color:var(--cyan)}
+:where(:root[data-theme=light]) .status a:hover{color:var(--green)}
+:where(:root[data-theme=light]) .status .s-actions button{border:1px solid rgba(var(--a-rgb),.25);border-radius:9px;background:rgba(18,18,18,0.04);color:var(--text)}
+:where(:root[data-theme=light]) .status .s-actions button:hover{border-color:rgba(var(--a-rgb),.6)}
+:where(:root[data-theme=light]) .spin{border:2px solid rgba(var(--a-rgb),.3);border-top-color:var(--cyan);border-radius:50%}
+:where(:root[data-theme=light]) .history li{border:1px solid rgba(var(--a-rgb),.12);border-radius:11px;background:rgba(18,18,18,0.025)}
+:where(:root[data-theme=light]) .history a{color:var(--cyan)}
+:where(:root[data-theme=light]) .history button{border:1px solid rgba(var(--a-rgb),.22);border-radius:8px;background:none;color:var(--text)}
+:where(:root[data-theme=light]) footer{color:var(--muted)}
+:where(:root[data-theme=light]) footer strong{color:var(--text)}
+:where(:root[data-theme=light]) button:focus-visible,:where(:root[data-theme=light]) a:focus-visible,:where(:root[data-theme=light]) input:focus-visible,:where(:root[data-theme=light]) select:focus-visible,:where(:root[data-theme=light]) textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:where(:root[data-theme=light]) body{background:transparent!important}

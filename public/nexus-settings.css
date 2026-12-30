@@ -29,3 +29,19 @@ html[data-nx-bg=stars] .nx-bg,html[data-nx-bg=plain] .nx-bg{display:none!importa
 .nx-seg button.on{background:var(--a,#f04b5b);border-color:transparent;color:var(--on-a,#fff)}
 .nx-reset{display:block;width:calc(100% - 12px);margin:10px 6px 2px;color:var(--s-muted,#8b97b3)}
 .nx-set.nx-dim .nx-row:nth-of-type(n+3),.nx-set.nx-dim .nx-seg,.nx-set.nx-dim .nx-lbl{opacity:.4}
+
+/* == light theme (auto) == */
+:where(:root[data-theme=light]) .ps-footer .logo,:where(:root[data-theme=light]) .ps-footer .brand .logo{background:none!important;box-shadow:none!important;border-radius:0!important;border:0!important}
+:where(:root[data-theme=light]) .nx-head span{color:var(--s-muted,#4c5874)}
+:where(:root[data-theme=light]) .nx-row{border-radius:12px}
+:where(:root[data-theme=light]) .nx-row:hover{background:rgba(18,18,18,0.05)}
+:where(:root[data-theme=light]) .nx-row small{color:var(--s-muted,#4c5874)}
+:where(:root[data-theme=light]) .nx-sw{border-radius:99px;background:rgba(18,18,18,0.14)}
+:where(:root[data-theme=light]) .nx-sw::after{border-radius:50%;background:#121212}
+:where(:root[data-theme=light]) .nx-row input:checked~.nx-sw{background:var(--a,#f04b5b)}
+:where(:root[data-theme=light]) .nx-row input:focus-visible~.nx-sw{outline:2px solid #121212;outline-offset:2px}
+:where(:root[data-theme=light]) .nx-lbl{color:var(--s-muted,#4c5874)}
+:where(:root[data-theme=light]) .nx-seg button,:where(:root[data-theme=light]) .nx-reset{border:1px solid rgba(18,18,18,0.12);background:rgba(18,18,18,0.04);color:inherit;border-radius:10px}
+:where(:root[data-theme=light]) .nx-seg button:hover,:where(:root[data-theme=light]) .nx-reset:hover{border-color:var(--a,#f04b5b)}
+:where(:root[data-theme=light]) .nx-seg button.on{background:var(--a,#f04b5b);border-color:transparent;color:var(--on-a,#fff)}
+:where(:root[data-theme=light]) .nx-reset{color:var(--s-muted,#4c5874)}

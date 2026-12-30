@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050816"><title>WhatsApp Bot | PASIYA OFC</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{--bg:#070b1a;--bg2:#0d1430;--card:rgba(20,28,60,.62);--line:rgba(var(--a-rgb),.16);--text:#eef1ff;--muted:#9aa6cf;--p:var(--a);--t:#34d399;--gold:#ffd98a;--ok:#34d399;--bad:#ff7a90;--r:20px}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="/_pasiya/mode.js?v=1t"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050816"><title>WhatsApp Bot | PASIYA OFC</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>:root{--bg:#070b1a;--bg2:#0d1430;--card:rgba(20,28,60,.62);--line:rgba(var(--a-rgb),.16);--text:#eef1ff;--muted:#9aa6cf;--p:var(--a);--t:#34d399;--gold:#ffd98a;--ok:#34d399;--bad:#ff7a90;--r:20px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);overflow-x:hidden}
 body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none}
@@ -72,6 +72,66 @@ footer{margin-top:28px;text-align:center;color:#5f6b95;font-size:12.5px}
 #boxBots b{color:var(--text);font-size:15px}
 #boxBots.on b{color:var(--ok)}
 #boxBots.off b{color:var(--bad)}
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--bg:#edf0fa;--bg2:#f6f7fd;--card:rgba(252,253,254,0.62);--line:rgba(var(--a-rgb),.16);--text:#070b1d;--muted:#303c65;--p:var(--a);--t:#34d399;--gold:#ffd98a;--ok:#34d399;--bad:#ff7a90;--r:20px}
+:where(:root[data-theme=light]) body{color:var(--text);background:var(--bg)}
+:where(:root[data-theme=light]) body::before,:where(:root[data-theme=light]) body::after{border-radius:50%}
+:where(:root[data-theme=light]) body::before{background:#5b46ff}
+:where(:root[data-theme=light]) body::after{background:#12bfa0}
+:where(:root[data-theme=light]) .logo{border-radius:14px;background:linear-gradient(135deg,var(--p),var(--t));box-shadow:0 8px 26px rgba(var(--a-rgb),.45)}
+:where(:root[data-theme=light]) .brand small{color:var(--muted)}
+:where(:root[data-theme=light]) .pill{border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--muted)}
+:where(:root[data-theme=light]) .dot{border-radius:50%;background:var(--muted)}
+:where(:root[data-theme=light]) .pill.on .dot{background:var(--ok);box-shadow:0 0 0 4px rgba(52,211,153,.18)}
+:where(:root[data-theme=light]) .pill.off .dot{background:var(--bad)}
+:where(:root[data-theme=light]) .grad{background:linear-gradient(100deg,var(--a),var(--t));background-clip:text;color:transparent}
+:where(:root[data-theme=light]) .hero p{color:var(--muted)}
+:where(:root[data-theme=light]) .tabs{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+:where(:root[data-theme=light]) .tab{border:0;background:none;color:var(--muted);border-radius:12px}
+:where(:root[data-theme=light]) .tab.active{color:var(--on-a);background:linear-gradient(120deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 18px 50px rgba(27,42,74,0.084)}
+:where(:root[data-theme=light]) .card .sub{color:var(--muted)}
+:where(:root[data-theme=light]) label{color:var(--muted)}
+:where(:root[data-theme=light]) input,:where(:root[data-theme=light]) select{border-radius:12px;border:1px solid var(--line);background:rgba(237,239,250,0.7);color:var(--text);outline:none}
+:where(:root[data-theme=light]) input:focus,:where(:root[data-theme=light]) select:focus{border-color:var(--p);box-shadow:0 0 0 4px rgba(var(--a-rgb),.18)}
+:where(:root[data-theme=light]) input::placeholder{color:#707ba6}
+:where(:root[data-theme=light]) .btn{border:0;border-radius:12px;color:var(--on-a);background:linear-gradient(120deg,var(--a),var(--b));box-shadow:0 10px 28px rgba(var(--a-rgb),.18)}
+:where(:root[data-theme=light]) .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}
+:where(:root[data-theme=light]) .msg{color:var(--gold)}
+:where(:root[data-theme=light]) .msg.error{color:var(--bad)}
+:where(:root[data-theme=light]) .msg.good{color:var(--ok)}
+:where(:root[data-theme=light]) .code{border-radius:16px;border:1px dashed rgba(255,217,138,.5);background:rgba(255,217,138,.06)}
+:where(:root[data-theme=light]) .code b{color:var(--gold)}
+:where(:root[data-theme=light]) .code span{color:var(--muted)}
+:where(:root[data-theme=light]) .steps li{color:var(--muted)}
+:where(:root[data-theme=light]) .steps li::before{border-radius:50%;color:var(--on-a);background:linear-gradient(135deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .steps b,:where(:root[data-theme=light]) .steps code{color:var(--text)}
+:where(:root[data-theme=light]) code{border-radius:7px;background:rgba(var(--a-rgb),.18)}
+:where(:root[data-theme=light]) .seg{border-radius:14px;background:rgba(237,239,250,0.7);border:1px solid var(--line)}
+:where(:root[data-theme=light]) .seg button{border:0;border-radius:10px;background:none;color:var(--muted)}
+:where(:root[data-theme=light]) .seg button.active{color:var(--on-a);background:linear-gradient(120deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .sw{border-top:1px solid var(--line)}
+:where(:root[data-theme=light]) .sw:first-of-type{border-top:0}
+:where(:root[data-theme=light]) .sw div span{color:var(--muted)}
+:where(:root[data-theme=light]) .switch{border-radius:99px;border:0;background:#a3acd5}
+:where(:root[data-theme=light]) .switch::after{border-radius:50%;background:#121212}
+:where(:root[data-theme=light]) .switch.on{background:linear-gradient(120deg,var(--a),#34d399)}
+:where(:root[data-theme=light]) .tile{border-radius:16px;border:1px solid var(--line);background:var(--card)}
+:where(:root[data-theme=light]) .tile b{background:linear-gradient(100deg,#121212,var(--gold));background-clip:text;color:transparent}
+:where(:root[data-theme=light]) .tile span{color:var(--muted)}
+:where(:root[data-theme=light]) .item{border-radius:14px;border:1px solid var(--line);background:rgba(240,242,251,0.55)}
+:where(:root[data-theme=light]) .tag{border-radius:99px}
+:where(:root[data-theme=light]) .tag.on{color:var(--ok);background:rgba(52,211,153,.12)}
+:where(:root[data-theme=light]) .tag.off{color:var(--bad);background:rgba(255,122,144,.12)}
+:where(:root[data-theme=light]) .small{color:var(--muted)}
+:where(:root[data-theme=light]) .bar{border-radius:9px;background:rgba(18,18,18,0.08)}
+:where(:root[data-theme=light]) .bar i{border-radius:9px;background:linear-gradient(90deg,var(--p),var(--t))}
+:where(:root[data-theme=light]) .toast{border-radius:12px;background:#fbfbfe;border:1px solid var(--line);box-shadow:0 14px 40px rgba(27,42,74,0.15)}
+:where(:root[data-theme=light]) footer{color:#6a76a0}
+:where(:root[data-theme=light]) #boxBots b{color:var(--text)}
+:where(:root[data-theme=light]) #boxBots.on b{color:var(--ok)}
+:where(:root[data-theme=light]) #boxBots.off b{color:var(--bad)}
 </style><style>
 /* ===== PASIYA MD · professional theme + animated background ===== */
 :root{--bg:#050816;--bg2:#0a1124;--card:rgba(14,22,48,.66);--line:rgba(var(--a-rgb),.18);--text:#eaf0ff;--muted:#93a3c9;--p:var(--a);--t:var(--b);--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
@@ -112,7 +172,37 @@ code{background:rgba(var(--a-rgb),.2)}
 .sec{margin:18px 0 0;padding-top:4px;font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--t);text-transform:uppercase}
 .byline{margin-top:6px;color:#6f80ad}.byline a{color:var(--a);text-decoration:none}.byline a:hover{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){#bg{display:none}.aurora i,.btn::after{animation:none!important}}
-</style><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/_pasiya/palette.css"><script>try{var d=document.documentElement,L=localStorage,a=L.getItem("pasiya_accent")||L.getItem("pasiya_def_accent");d.dataset.accent=a||"teal";if(!a){var s=document.createElement("style");s.textContent="html.ps-wait body{opacity:0!important}";document.head.appendChild(s);d.classList.add("ps-wait");var f=function(){d.classList.remove("ps-wait")},c=window.AbortController?new AbortController():null,t=setTimeout(function(){f();c&&c.abort()},1500);fetch("/api/theme",{cache:"no-store",signal:c&&c.signal}).then(function(r){return r.json()}).then(function(j){if(j&&j.accent){d.dataset.accent=j.accent;try{L.setItem("pasiya_def_accent",j.accent)}catch(e){}}}).catch(function(){}).then(function(){clearTimeout(t);f()})}}catch(e){}</script><link rel="stylesheet" href="/_pasiya/shell.css?v=20261215b"><script>window.PS_ROLE="bot"</script><script src="/_pasiya/shell.js?v=20261215a" defer></script><link rel="stylesheet" href="/nexus-settings.css?v=5"><link rel="stylesheet" href="/nexus.css?v=5"><link rel="stylesheet" href="/nexus-app.css?v=3"></head><style>/* inside PASIYA OFC: the shared shell draws the background, so the page's own layers are off */#bg,.aurora,.gridfx{display:none!important}html{background:#070a14}:root{--p:var(--a);--t:var(--b)}body{background:transparent!important}</style></head><body>
+
+/* == light theme (auto) == */
+:root:where([data-theme=light]){--bg:#ebeefa;--bg2:#f1f4fb;--card:rgba(247,248,253,0.66);--line:rgba(var(--a-rgb),.18);--text:#070d1d;--muted:#36466c;--p:var(--a);--t:var(--b);--gold:#fbbf24;--ok:#34d399;--bad:#fb7185}
+:where(:root[data-theme=light]) body{background:radial-gradient(1200px 700px at 12% -10%,#ffffff 0%,transparent 60%),radial-gradient(900px 600px at 100% 110%,#f7fbfd 0%,transparent 60%),var(--bg)}
+:where(:root[data-theme=light]) .aurora i{border-radius:50%}
+:where(:root[data-theme=light]) .aurora i:nth-child(1){background:#2f5bff}
+:where(:root[data-theme=light]) .aurora i:nth-child(2){background:#0ea5c6}
+:where(:root[data-theme=light]) .aurora i:nth-child(3){background:#7c3aed}
+:where(:root[data-theme=light]) .gridfx{background-image:linear-gradient(rgba(var(--a-rgb),.06) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--a-rgb),.06) 1px,transparent 1px);background-size:46px 46px}
+:where(:root[data-theme=light]) .ps-footer .logo{border-radius:0;background:none;box-shadow:none}
+:where(:root[data-theme=light]) .logo{background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 8px 30px rgba(var(--a-rgb),.5)}
+:where(:root[data-theme=light]) .grad{background:linear-gradient(100deg,var(--a),var(--b),var(--a));background-size:220% auto;background-clip:text;color:transparent}
+:where(:root[data-theme=light]) .card:hover{border-color:rgba(var(--a-rgb),.38);box-shadow:0 22px 60px rgba(var(--a-rgb),.32)}
+:where(:root[data-theme=light]) .btn{background:linear-gradient(120deg,var(--a),var(--b));box-shadow:0 10px 28px rgba(var(--a-rgb),.28)}
+:where(:root[data-theme=light]) .btn::after{background:linear-gradient(100deg,transparent,rgba(18,18,18,0.45),transparent)}
+:where(:root[data-theme=light]) .tab.active,:where(:root[data-theme=light]) .seg button.active{background:linear-gradient(120deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .steps li::before{background:linear-gradient(135deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) .switch.on{background:linear-gradient(120deg,var(--a),var(--b))}
+:where(:root[data-theme=light]) input:focus,:where(:root[data-theme=light]) select:focus{border-color:var(--a);box-shadow:0 0 0 4px rgba(var(--a-rgb),.22)}
+:where(:root[data-theme=light]) code{background:rgba(var(--a-rgb),.2)}
+:where(:root[data-theme=light]) .pill.on .dot{box-shadow:0 0 0 4px rgba(52,211,153,.2)}
+:where(:root[data-theme=light]) .toast{background:#f8f9fd}
+:where(:root[data-theme=light]) .sec{color:var(--t)}
+:where(:root[data-theme=light]) .byline{color:#526390}
+:where(:root[data-theme=light]) .byline a{color:var(--a)}
+</style><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/_pasiya/palette.css"><script>try{var d=document.documentElement,L=localStorage,a=L.getItem("pasiya_accent")||L.getItem("pasiya_def_accent");d.dataset.accent=a||"teal";if(!a){var s=document.createElement("style");s.textContent="html.ps-wait body{opacity:0!important}";document.head.appendChild(s);d.classList.add("ps-wait");var f=function(){d.classList.remove("ps-wait")},c=window.AbortController?new AbortController():null,t=setTimeout(function(){f();c&&c.abort()},1500);fetch("/api/theme",{cache:"no-store",signal:c&&c.signal}).then(function(r){return r.json()}).then(function(j){if(j&&j.accent){d.dataset.accent=j.accent;try{L.setItem("pasiya_def_accent",j.accent)}catch(e){}}}).catch(function(){}).then(function(){clearTimeout(t);f()})}}catch(e){}</script><link rel="stylesheet" href="/_pasiya/shell.css?v=20261215bt"><script>window.PS_ROLE="bot"</script><script src="/_pasiya/shell.js?v=20261215at" defer></script><link rel="stylesheet" href="/nexus-settings.css?v=5t"><link rel="stylesheet" href="/nexus.css?v=5t"><link rel="stylesheet" href="/nexus-app.css?v=3t"></head><style>/* inside PASIYA OFC: the shared shell draws the background, so the page's own layers are off */#bg,.aurora,.gridfx{display:none!important}html{background:#070a14}:root{--p:var(--a);--t:var(--b)}body{background:transparent!important}
+/* == light theme (auto) == */
+html:where([data-theme=light]){background:#edeff9}
+:root:where([data-theme=light]){--p:var(--a);--t:var(--b)}
+:where(:root[data-theme=light]) body{background:transparent!important}
+</style></head><body>
     
 
 <canvas id="bg"></canvas><div class="aurora"><i></i><i></i><i></i></div><div class="gridfx"></div>
@@ -146,6 +236,17 @@ requestAnimationFrame(f)}f()})();</script>
 .srvsum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
 .srvsum div{text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px}
 .srvsum b{display:block;font-size:22px}.srvsum span{font-size:12px;opacity:.75}
+
+/* == light theme (auto) == */
+:where(:root[data-theme=light]) .srvrow{border-top:1px solid var(--line)}
+:where(:root[data-theme=light]) .srvrow:first-of-type{border-top:0}
+:where(:root[data-theme=light]) .srvbar{border-radius:99px;background:rgba(18,18,18,0.08)}
+:where(:root[data-theme=light]) .srvbar i{border-radius:99px;background:linear-gradient(90deg,#34d399,#22d3ee)}
+:where(:root[data-theme=light]) .srvbar i.hi{background:linear-gradient(90deg,#fbbf24,#f87171)}
+:where(:root[data-theme=light]) .badge{border-radius:99px;border:1px solid var(--line)}
+:where(:root[data-theme=light]) .badge.on{color:#34d399;border-color:rgba(52,211,153,.4)}
+:where(:root[data-theme=light]) .badge.off{color:#f87171;border-color:rgba(248,113,113,.4)}
+:where(:root[data-theme=light]) .srvsum div{border:1px solid var(--line);border-radius:12px}
 </style>
 <main class="wrap">
   <div class="top">
@@ -267,7 +368,7 @@ requestAnimationFrame(f)}f()})();</script>
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="/bot/config.js?v=12"></script><script>const normApi=u=>String(u||'').trim().replace(/\/+$/,'');const viaProxy=u=>{if(/^http:\/\//i.test(u)&&location.protocol==='https:')return location.origin+'/hproxy/'+btoa(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return u};let bases=(Array.isArray(window.PASIYA_API_BASES)?window.PASIYA_API_BASES:[window.PASIYA_API_BASE]).map(normApi).filter(u=>u&&!/YOUR[-_ ]/i.test(u));if(!bases.length)bases=['https://3000-agrjei73c43hmvf753v7cg2qj4.instabox.tech','http://pasiya-md.duckdns.org:24214'];try{const q=new URLSearchParams(location.search).get('api');if(q){const v=normApi(q);bases=[v,...bases.filter(x=>x!==v)]}}catch{}try{const last=normApi(localStorage.getItem('pm_active_api'));if(last&&bases.includes(last))bases=[last,...bases.filter(x=>x!==last)]}catch{}let base=bases[0]||'';const $=id=>document.getElementById(id);
+<script src="/bot/config.js?v=12t"></script><script>const normApi=u=>String(u||'').trim().replace(/\/+$/,'');const viaProxy=u=>{if(/^http:\/\//i.test(u)&&location.protocol==='https:')return location.origin+'/hproxy/'+btoa(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return u};let bases=(Array.isArray(window.PASIYA_API_BASES)?window.PASIYA_API_BASES:[window.PASIYA_API_BASE]).map(normApi).filter(u=>u&&!/YOUR[-_ ]/i.test(u));if(!bases.length)bases=['https://3000-agrjei73c43hmvf753v7cg2qj4.instabox.tech','http://pasiya-md.duckdns.org:24214'];try{const q=new URLSearchParams(location.search).get('api');if(q){const v=normApi(q);bases=[v,...bases.filter(x=>x!==v)]}}catch{}try{const last=normApi(localStorage.getItem('pm_active_api'));if(last&&bases.includes(last))bases=[last,...bases.filter(x=>x!==last)]}catch{}let base=bases[0]||'';const $=id=>document.getElementById(id);
 let token='';try{token=sessionStorage.getItem('pm_token')||''}catch{}
 let cur={},timer=null;
 let usePost=true;
@@ -481,4 +582,4 @@ async function loadSrv(){
 }
 loadSrv();setInterval(loadSrv,10000);
 </script>
-<script src="/nexus.js?v=8" defer></script></body></html>
+<script src="/nexus.js?v=8t" defer></script></body></html>
