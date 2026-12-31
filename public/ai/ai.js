@@ -5,6 +5,7 @@
   var KEY = "pasiya_ai_chat", PKEY = "pasiya_ai_project", CKEY = "pasiya_ai_code", CK = "pasiya_ai_convs_", SK = "pasiya_ai_side";
   var chat = $("chat"), input = $("input"), send = $("send"), welcome = $("welcome");
   var history = [], project = {}, busy = false;
+  var bins = {}, media = [], pending = [], reading = 0; // bins/media live only until the chat is changed
   var uid = "", me = null, authKnown = false, CONVS = [], curId = "";
   var MAX_CTX = 240000;
 
@@ -56,7 +57,7 @@
   }
   function projectList() {
     var out = [], left = MAX_CTX;
-    Object.keys(project).forEach(function (p) { var n = project[p].length + p.length + 30; if (n <= left) { out.push({ path: p, content: project[p] }); left -= n; } });
+    Object.keys(project).reverse().forEach(function (p) { var n = project[p].length + p.length + 30; if (n <= left) { out.push({ path: p, content: project[p] }); left -= n; } });
     return out;
   }
   function projectUi() {} /* the project bar was removed; project state still lives in the background for context */
@@ -137,6 +138,14 @@
         files.appendChild(v);
       }
     });
+    if (Object.keys(msgFiles).length) downloads(files, msgFiles);
+  }
+  function downloads(box, msgFiles) {
+    function btn(label, fn) { var b = el("button", "chip-file prev", label); b.type = "button"; b.onclick = fn; box.appendChild(b); }
+    function list(o) { return Object.keys(o).map(function (p) { return { path: p, content: o[p] }; }); }
+    btn("\u2B07 ZIP (these files)", function () { save(window.PZip.create(list(msgFiles)), "pasiya-files.zip"); });
+    btn("\u2B07 ZIP (whole project)", function () { save(window.PZip.create(list(Object.assign({}, bins, project, msgFiles))), "pasiya-project.zip"); });
+    if (window.PApk.canBuild(msgFiles)) btn("\uD83D\uDCF1 APK project (ZIP)", function () { save(window.PApk.build(Object.assign({}, project, msgFiles), bins), "pasiya-apk-project.zip"); });
   }
   function actions(b) {
     var col = b.parentNode; if (!col || col.querySelector(".mact")) return;
@@ -164,15 +173,25 @@
   }
   function ask(text) {
     text = text.trim();
-    if (!text || busy) return;
+    if (busy || reading || (!text && !pending.length)) return;
+    var sent = pending, typed = text;
+    pending = []; pendingUi();
+    var newMedia = [];
+    sent.forEach(function (a) {
+      a.files.forEach(function (f) { var p = cleanPath(f.path); if (p) { delete project[p]; project[p] = f.content; } });
+      Object.keys(a.bins).forEach(function (k) { var p = cleanPath(k); if (p) bins[p] = a.bins[k]; });
+      if (a.media) newMedia.push(a.media);
+    });
+    if (newMedia.length) media = newMedia;
+    if (sent.length) text = (text || "Me file eka balanna.") + "\n\uD83D\uDCCE " + sent.map(function (a) { return a.name; }).join(", ");
     busy = true; send.disabled = true; micStop();
     ensureConv(text);
-    add("user", text); history.push({ role: "user", content: text }); histSave();
+    add("user", text); history.push({ role: "user", content: text }); histSave(); if (sent.length) projectSave();
     input.value = ""; resize();
     var wait = add("bot", ""); wait.appendChild(el("span", "typing")); for (var k = 0; k < 3; k++) wait.firstChild.appendChild(el("i"));
     var full = "", raf = 0;
     function paint() { raf = 0; renderAssistant(wait, full.replace("[[PASIYA_ERROR]]", "")); chat.scrollTop = chat.scrollHeight; }
-    api("/api/ai-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-24).map(function (m) { return { role: m.role, content: m.content }; }), project: projectList() }) })
+    api("/api/ai-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-24).map(function (m) { return { role: m.role, content: m.content }; }), project: projectList(), media: media }) })
       .then(function (r) {
         if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || "Something went wrong."); });
         if (!r.body || !r.body.getReader) return r.text().then(function (t) { full = t; });
@@ -196,7 +215,7 @@
         if (broke) wait.appendChild(el("p", "", "(The answer was cut off. Say \"continue\" to get the rest.)"));
         history.push({ role: "assistant", content: plain(full) || full, raw: full }); histSave(); actions(wait);
       })
-      .catch(function (e) { wait.className = "bubble err"; wait.textContent = e.message || "Something went wrong."; history.pop(); histSave(); })
+      .catch(function (e) { wait.className = "bubble err"; wait.textContent = e.message || "Something went wrong."; history.pop(); histSave(); if (sent.length) { pending = sent; media = []; pendingUi(); } if (!input.value) input.value = typed; })
       .then(function () { busy = false; send.disabled = false; chat.scrollTop = chat.scrollHeight; input.focus(); });
   }
   function resize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 150) + "px"; }
@@ -204,6 +223,37 @@
   input.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(input.value); } });
   $("form").addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); });
   $("chips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) ask(b.textContent); });
+  /* ---------- attachments ---------- */
+  var fileIn = $("fileIn"), pendBox = $("pending"), form = $("form");
+  function pendingUi() {
+    pendBox.textContent = ""; pendBox.hidden = !pending.length && !reading;
+    pending.forEach(function (a) {
+      var b = el("button", "", "\uD83D\uDCCE " + a.name + (a.note ? " (" + a.note + ")" : "") + "  \u2715");
+      b.type = "button"; b.title = "Remove";
+      b.onclick = function () { pending = pending.filter(function (x) { return x !== a; }); pendingUi(); };
+      pendBox.appendChild(b);
+    });
+    if (reading) pendBox.appendChild(el("button", "", "Reading file..."));
+  }
+  function addFiles(list) {
+    [].slice.call(list || []).slice(0, 8).forEach(function (file) {
+      reading++; pendingUi();
+      window.PAttach.read(file).then(function (a) {
+        var total = pending.reduce(function (n, x) { return n + (x.media ? x.media.data.length : 0); }, 0);
+        if (a.media && total + a.media.data.length > 3500000) window.alert(a.name + ": attachments are too big together. Send it in the next message.");
+        else pending.push(a);
+      }, function (e) { window.alert((e && e.message) || "Could not read that file."); })
+        .then(function () { reading--; pendingUi(); });
+    });
+  }
+  $("attach").onclick = function () { fileIn.click(); };
+  fileIn.onchange = function () { addFiles(fileIn.files); fileIn.value = ""; };
+  input.addEventListener("paste", function (e) { var f = e.clipboardData && e.clipboardData.files; if (f && f.length) { e.preventDefault(); addFiles(f); } });
+  form.addEventListener("dragover", function (e) { e.preventDefault(); form.classList.add("drag"); });
+  form.addEventListener("dragleave", function () { form.classList.remove("drag"); });
+  form.addEventListener("drop", function (e) { e.preventDefault(); form.classList.remove("drag"); addFiles(e.dataTransfer.files); });
+  function dropFiles() { bins = {}; media = []; pending = []; pendingUi(); }
+
   /* ---------- HTML preview ---------- */
   var frame = $("dlgFrame");
   function closePreview() { $("dlg").hidden = true; frame.srcdoc = ""; }
@@ -322,7 +372,7 @@
     if (busy) return;
     var c = null; CONVS.forEach(function (x) { if (x.id === id) c = x; });
     if (!c) return;
-    curId = c.id; history = c.messages.slice(); project = c.project || {};
+    curId = c.id; history = c.messages.slice(); project = c.project || {}; dropFiles();
     clearView(); welcome.hidden = history.length > 0;
     history.forEach(function (m) { add(m.role, m.raw || m.content); });
     projectUi(); goMode("chat"); sideRender(); sideClose();
@@ -331,7 +381,7 @@
   function newChat() {
     if (busy) return;
     curId = ""; history = [];
-    project = {}; projectSave(); if (!uid) histSave();
+    project = {}; dropFiles(); projectSave(); if (!uid) histSave();
     clearView(); welcome.hidden = false; projectUi(); sideRender(); sideClose(); goMode("chat"); input.focus();
   }
   function delConv(id) {
@@ -405,7 +455,7 @@
         CONVS.unshift(c); curId = c.id; convsSave(); lset(KEY, "[]"); lset(PKEY, "{}");
       }
     } else { // signed out
-      uid = ""; CONVS = []; curId = ""; history = []; project = {}; clearView(); welcome.hidden = false; projectUi();
+      uid = ""; CONVS = []; curId = ""; history = []; project = {}; dropFiles(); clearView(); welcome.hidden = false; projectUi();
     }
     sideRender();
   }

@@ -338,3 +338,10 @@ body{background:transparent!important}
 :where(:root[data-theme=light]) .mic.rec{color:#121212;background:#e5484d}
 :where(:root[data-theme=light]) .mic-lang{border:1px solid var(--border);border-radius:999px;background:transparent}
 :where(:root[data-theme=light]) .ai-close:hover{border-color:#ff6b7b!important;color:#ff6b7b;background:rgba(255,107,123,.12)!important}
+
+/* attachments */
+.composer #attach{align-self:center;margin-left:-8px}
+.pending{display:flex;flex-wrap:wrap;gap:6px;padding:0 6px 8px 56px}
+.pending[hidden]{display:none}
+.pending button{padding:6px 10px;border:1px solid rgba(var(--a-rgb),.35);border-radius:10px;background:rgba(var(--a-rgb),.1);color:var(--text);font:600 12px "Inter",sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.composer.drag{border-color:var(--cyan)}

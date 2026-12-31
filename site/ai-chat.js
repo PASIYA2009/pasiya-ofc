@@ -24,10 +24,13 @@ full file content
 Rules: never use placeholders like "...rest of the code"; do not wrap the <file> tags in markdown fences; only output files that are new or changed; keep project structure realistic (package.json, requirements, README when useful). Write a short explanation outside the tags (before and after).
 When fixing bugs: briefly explain the cause first, then output the corrected full files.
 Files supplied under [CURRENT PROJECT FILES] are the current state of the user's project.
-- Images and videos are made in the Image and Video tabs of this page; point users there for that.
+- Users can attach files with the paperclip button. Text, code and ZIP contents arrive as project files; images, PDF, audio and video arrive with the message.
+- Downloads: every <file> you output gets a download button, and the page also offers ZIP buttons. You can create any TEXT based format (html, css, js, py, java, json, csv, svg, md, txt and so on). You cannot create binary files (apk, exe, docx, pdf, mp3, png) yourself; say so honestly.
+- APK requests: build the app as a mobile friendly web app (index.html at the project root, relative paths, no type="module"), then tell the user to press "APK project (ZIP)" and follow README.txt inside it to compile the APK with GitHub Actions. Do not write Gradle or Android files for this, and never claim you made an .apk file.
 - Politely refuse anything harmful or illegal.`;
 
-const MAX_MSG = 30000, MAX_TURNS = 24, MAX_PROJECT = 250000;
+const MAX_MSG = 30000, MAX_TURNS = 24, MAX_PROJECT = 250000, MAX_MEDIA = 3600000;
+const MEDIA_TYPE = /^(image\/(png|jpeg|webp|heic|heif)|application\/pdf|audio\/(mp3|wav|mp4|aac|ogg|flac)|video\/(mp4|webm|quicktime|3gpp))$/;
 const json = (d, s = 200) =>
   new Response(JSON.stringify(d), {
     status: s,
@@ -64,6 +67,17 @@ function projectText(project) {
   return out;
 }
 
+function mediaParts(media) {
+  const out = [];
+  let left = MAX_MEDIA;
+  for (const m of Array.isArray(media) ? media.slice(0, 8) : []) {
+    if (!m || !MEDIA_TYPE.test(m.mime) || typeof m.data !== "string" || !m.data || m.data.length > left) continue;
+    left -= m.data.length;
+    out.push({ inlineData: { mimeType: m.mime, data: m.data } });
+  }
+  return out;
+}
+
 export default async function handler(request, env = {}) {
   if (request.method !== "POST") return json({ error: "POST only" }, 405);
   const origin = request.headers.get("Origin");
@@ -89,14 +103,15 @@ export default async function handler(request, env = {}) {
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return json({ error: "Say something first" }, 400);
 
-  const quick = identity(msgs[msgs.length - 1].content);
+  const media = mediaParts(body.media);
+  const quick = media.length ? null : identity(msgs[msgs.length - 1].content);
   if (quick) return textRes(quick);
   msgs[msgs.length - 1].content += projectText(body.project);
 
   const maxTokens = parseInt(env.AI_MAX_TOKENS, 10) || 24000;
   try {
     if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY is not set on the server." }, 500);
-    return await gemini(env, msgs, maxTokens);
+    return await gemini(env, msgs, maxTokens, media);
   } catch (e) {
     return json({ error: (e && e.userMessage) || "PASIYA AI is busy right now. Please try again in a moment." }, 502);
   }
@@ -111,7 +126,7 @@ function niceError(status, j) {
   return e;
 }
 
-async function gemini(env, msgs, maxTokens) {
+async function gemini(env, msgs, maxTokens, media) {
   const model = env.AI_MODEL || "gemini-flash-lite-latest";
   const r = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
@@ -120,7 +135,10 @@ async function gemini(env, msgs, maxTokens) {
       headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
+        contents: msgs.map((m, i) => ({
+          role: m.role === "user" ? "user" : "model",
+          parts: i === msgs.length - 1 ? [...media, { text: m.content }] : [{ text: m.content }],
+        })),
         generationConfig: { maxOutputTokens: maxTokens },
       }),
     }
