@@ -5,7 +5,7 @@
   var KEY = "pasiya_ai_chat", PKEY = "pasiya_ai_project", CKEY = "pasiya_ai_code", CK = "pasiya_ai_convs_", SK = "pasiya_ai_side";
   var chat = $("chat"), input = $("input"), send = $("send"), welcome = $("welcome");
   var history = [], project = {}, busy = false;
-  var bins = {}, media = [], pending = [], reading = 0; // bins/media live only until the chat is changed
+  var zipBase = null, orig = {}, edits = {}, ops = { del: {}, text: {} }, apkBase = null, bins = {}, media = [], pending = [], reading = 0; // bins/media live only until the chat is changed
   var uid = "", me = null, authKnown = false, CONVS = [], curId = "";
   var MAX_CTX = 240000;
 
@@ -138,14 +138,43 @@
         files.appendChild(v);
       }
     });
-    if (Object.keys(msgFiles).length) downloads(files, msgFiles);
+    Object.assign(edits, msgFiles);
+    var found = false, plain = segs.filter(function (s) { return s.t === "text"; }).map(function (s) { return s.s; }).join("\n");
+    plain.replace(/<(delete|copy|text)\s+(?:path|from|old)="([^"]*)"(?:\s+(?:to|new)="([^"]*)")?\s*\/>/g, function (_, op, x, y) {
+      found = true;
+      if (op === "delete") ops.del[x] = 1;
+      else if (op === "text") ops.text[x] = y || "";
+      else if (orig[x] && cleanPath(y || "")) edits[cleanPath(y)] = bins[cleanPath(y)] = orig[x];
+      return _;
+    });
+    if (found && !files) { files = el("div", "files"); bubble.appendChild(files); }
+    if (files) downloads(files, msgFiles);
   }
   function downloads(box, msgFiles) {
     function btn(label, fn) { var b = el("button", "chip-file prev", label); b.type = "button"; b.onclick = fn; box.appendChild(b); }
     function list(o) { return Object.keys(o).map(function (p) { return { path: p, content: o[p] }; }); }
     btn("\u2B07 ZIP (these files)", function () { save(window.PZip.create(list(msgFiles)), "pasiya-files.zip"); });
     btn("\u2B07 ZIP (whole project)", function () { save(window.PZip.create(list(Object.assign({}, bins, project, msgFiles))), "pasiya-project.zip"); });
-    if (window.PApk.canBuild(msgFiles)) btn("\uD83D\uDCF1 APK project (ZIP)", function () { save(window.PApk.build(Object.assign({}, project, msgFiles), bins), "pasiya-apk-project.zip"); });
+    function apkFail(e) { window.alert((e && e.message) || "APK eka hadanna bari una."); }
+    if (window.PApk.canBuild(msgFiles) && !Object.keys(msgFiles).some(function (p) { return /^apk\//.test(p); })) btn("\uD83D\uDCF2 Download APK", function () {
+      var name = (window.prompt("App eke nama:", "My App") || "").trim().slice(0, 40);
+      if (!name) return;
+      fetch("/ai/template.apk").then(function (r) { if (!r.ok) throw new Error("template.apk missing"); return r.arrayBuffer(); })
+        .then(function (b) { return window.PApkKit.build(new Uint8Array(b), Object.assign({}, project, msgFiles), bins, name); })
+        .then(function (blob) { save(blob, "app.apk"); }).catch(apkFail);
+    });
+    function split(inApk) {
+      var c = {}; Object.keys(edits).forEach(function (p) { if (/^apk\//.test(p) === inApk) c[inApk ? p.slice(4) : p] = edits[p]; });
+      var d = Object.keys(ops.del).filter(function (p) { return /^apk\//.test(p) === inApk; }).map(function (p) { return inApk ? p.slice(4) : p; });
+      return { c: c, d: d };
+    }
+    if (apkBase) btn("\uD83D\uDCF2 Download edited APK", function () {
+      var x = split(true);
+      window.PApkKit.edit(apkBase.bytes, x.c, x.d, ops.text).then(function (blob) { save(blob, apkBase.name.replace(/\.apk$/i, "") + "-edited.apk"); }).catch(apkFail);
+    });
+    if (zipBase) btn("\u2B07 Download updated ZIP", function () {
+      try { var x = split(false); save(window.PApkKit.editZip(zipBase.bytes, x.c, x.d), zipBase.name.replace(/\.zip$/i, "") + "-updated.zip"); } catch (e) { apkFail(e); }
+    });
   }
   function actions(b) {
     var col = b.parentNode; if (!col || col.querySelector(".mact")) return;
@@ -181,6 +210,9 @@
       a.files.forEach(function (f) { var p = cleanPath(f.path); if (p) { delete project[p]; project[p] = f.content; } });
       Object.keys(a.bins).forEach(function (k) { var p = cleanPath(k); if (p) bins[p] = a.bins[k]; });
       if (a.media) newMedia.push(a.media);
+      if (a.raw) orig[a.name] = a.raw;
+      if (a.apk || /\.zip$/i.test(a.name)) { edits = {}; ops = { del: {}, text: {} }; zipBase = a.apk ? null : { name: a.name, bytes: a.raw }; if (!a.apk) apkBase = null; }
+      if (a.apk) { apkBase = a.apk; [project, bins].forEach(function (o) { Object.keys(o).forEach(function (k) { if (/^apk\//.test(k)) delete o[k]; }); }); a.files.forEach(function (f) { var p = cleanPath(f.path); if (p) project[p] = f.content; }); }
     });
     if (newMedia.length) media = newMedia;
     if (sent.length) text = (text || "Me file eka balanna.") + "\n\uD83D\uDCCE " + sent.map(function (a) { return a.name; }).join(", ");
@@ -238,7 +270,8 @@
   function addFiles(list) {
     [].slice.call(list || []).slice(0, 8).forEach(function (file) {
       reading++; pendingUi();
-      window.PAttach.read(file).then(function (a) {
+      Promise.all([window.PAttach.read(file), file.arrayBuffer()]).then(function (got) {
+        var a = got[0]; a.raw = new Uint8Array(got[1]);
         var total = pending.reduce(function (n, x) { return n + (x.media ? x.media.data.length : 0); }, 0);
         if (a.media && total + a.media.data.length > 3500000) window.alert(a.name + ": attachments are too big together. Send it in the next message.");
         else pending.push(a);
@@ -252,7 +285,7 @@
   form.addEventListener("dragover", function (e) { e.preventDefault(); form.classList.add("drag"); });
   form.addEventListener("dragleave", function () { form.classList.remove("drag"); });
   form.addEventListener("drop", function (e) { e.preventDefault(); form.classList.remove("drag"); addFiles(e.dataTransfer.files); });
-  function dropFiles() { bins = {}; media = []; pending = []; pendingUi(); }
+  function dropFiles() { zipBase = apkBase = null; orig = {}; edits = {}; ops = { del: {}, text: {} }; bins = {}; media = []; pending = []; pendingUi(); }
 
   /* ---------- HTML preview ---------- */
   var frame = $("dlgFrame");

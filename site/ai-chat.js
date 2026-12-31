@@ -25,8 +25,15 @@ Rules: never use placeholders like "...rest of the code"; do not wrap the <file>
 When fixing bugs: briefly explain the cause first, then output the corrected full files.
 Files supplied under [CURRENT PROJECT FILES] are the current state of the user's project.
 - Users can attach files with the paperclip button. Text, code and ZIP contents arrive as project files; images, PDF, audio and video arrive with the message.
-- Downloads: every <file> you output gets a download button, and the page also offers ZIP buttons. You can create any TEXT based format (html, css, js, py, java, json, csv, svg, md, txt and so on). You cannot create binary files (apk, exe, docx, pdf, mp3, png) yourself; say so honestly.
-- APK requests: build the app as a mobile friendly web app (index.html at the project root, relative paths, no type="module"), then tell the user to press "APK project (ZIP)" and follow README.txt inside it to compile the APK with GitHub Actions. Do not write Gradle or Android files for this, and never claim you made an .apk file.
+- Downloads: every <file> you output gets a download button, and the page also offers ZIP buttons. You can create any TEXT based format (html, css, js, py, java, json, csv, svg, md, txt and so on). You cannot write binary files yourself.
+- APK requests: build the app as a mobile friendly web app (index.html at the project root, relative paths, no type="module", no CDN if it must work offline), then tell the user to press "Download APK". The page builds and signs it (Android 7+).
+- Editing an uploaded APK: its editable files appear with paths starting "apk/". Output changed files in full using the same "apk/..." path, then tell the user to press "Download edited APK". Text files under assets/ and res/ can be rewritten; compiled code (dex) cannot, so say so honestly. The new APK has a different signature, so the original app must be uninstalled first.
+- To change attached APK or ZIP contents you may also write these commands on their own lines, outside <file> tags and code fences (APK paths start "apk/", ZIP paths are as shown):
+<delete path="apk/assets/old.png"/>
+<copy from="attached file name.png" to="apk/res/drawable/icon.png"/> (puts a file the user attached at that path)
+<text old="exact whole string" new="replacement"/> (APK only: changes the app name or UI text; old must be a full line from the .strings.txt file)
+Then tell the user to press "Download edited APK" or "Download updated ZIP".
+- Never help remove licence checks, payments or ads from other people's apps, or add spying, stealing or phishing code.
 - Politely refuse anything harmful or illegal.`;
 
 const MAX_MSG = 30000, MAX_TURNS = 24, MAX_PROJECT = 250000, MAX_MEDIA = 3600000;

@@ -34,7 +34,7 @@
 
   function read(file) {
     var name = file.name || "file", e = ext(name), out = { name: name, files: [], bins: {}, media: null, note: "" };
-    if (file.size > MAX_FILE) return Promise.reject(new Error(name + " is too big (max 15 MB)."));
+    if (file.size > (e === "apk" ? 4 * MAX_FILE : MAX_FILE)) return Promise.reject(new Error(name + " is too big."));
 
     if (/^image\/(png|jpe?g|webp|gif|bmp)$/.test(file.type)) {
       return shrink(file).then(function (d) { out.media = { name: name, mime: "image/jpeg", data: d.split(",")[1] }; return out; });
@@ -50,7 +50,23 @@
         out.files.push({ path: "attached/" + name + ".txt", content: clip(t) }); return out;
       });
     }
-    if (/^(zip|apk|jar|aar|xpi|epub)$/.test(e)) {
+    if (e === "apk") {
+      return file.arrayBuffer().then(function (b) {
+        out.apk = { name: name, bytes: new Uint8Array(b) };
+        return Promise.all([root.PZip.read(b), root.PApkKit.strings(out.apk.bytes).catch(function () { return []; })]).then(function (both) {
+          var list = both[0], left = 200000;
+          out.files.push({ path: "attached/" + name + ".strings.txt", content: clip(both[1].join("\n")) });
+          out.files.push({ path: "attached/" + name + ".contents.txt", content: clip("Files inside " + name + ":\n" + list.map(function (x) { return x.path + " (" + x.bytes.length + " bytes)"; }).join("\n")) });
+          list.forEach(function (x) {
+            if (/^(assets|res)\/.*\.(html?|js|css|json|txt|xml|svg|md|lua|ini|properties)$/i.test(x.path) && x.bytes.length <= left && isText(x.bytes)) {
+              out.files.push({ path: "apk/" + x.path, content: decode(x.bytes) }); left -= x.bytes.length;
+            }
+          });
+          return out;
+        });
+      });
+    }
+    if (/^(zip|jar|aar|xpi|epub)$/.test(e)) {
       return root.PZip.read(file).then(function (list) {
         if (e !== "zip") {
           out.files.push({ path: "attached/" + name + ".contents.txt", content: clip("Files inside " + name + ":\n" + list.map(function (x) { return x.path + " (" + x.bytes.length + " bytes)"; }).join("\n")) });
